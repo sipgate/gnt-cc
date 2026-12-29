@@ -6,10 +6,9 @@ before:
     - cp ../README.md ./README.md
     - cp ../LICENSE ./LICENSE
     - go install github.com/swaggo/swag/cmd/swag@latest
-    - go install github.com/GeertJohan/go.rice/rice@latest
+    - rm -rf frontend/webdist && cp -r ../web/build frontend/webdist
     - go mod download
     - swag init
-    - rice embed-go
 
 builds:
   - goos:

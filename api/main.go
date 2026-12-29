@@ -2,13 +2,14 @@ package main
 
 import (
 	"gnt-cc/config"
+	"gnt-cc/frontend"
 	"gnt-cc/router"
+	"io/fs"
 	"net/http"
 	"strconv"
 
 	_ "gnt-cc/docs"
 
-	rice "github.com/GeertJohan/go.rice"
 	"github.com/gin-gonic/gin"
 	log "github.com/sirupsen/logrus"
 )
@@ -22,7 +23,7 @@ import (
 // @contact.url https://github.com/sipgate/gnt-cc/issues
 
 // @license.name Apache 2.0
-// @license.url http://www.apache.org/licenses/LICENSE-2.0.html
+// @license.url https://www.apache.org/licenses/LICENSE-2.0.html
 
 // @host localhost:8080
 // @BasePath /api/v1
@@ -43,11 +44,13 @@ func main() {
 	r.SetupAPIRoutes()
 
 	if !config.Get().DevelopmentMode {
-		appBox := rice.MustFindBox("../web/build")
-		staticBox := rice.MustFindBox("../web/build/static")
-
-		r.InitTemplates(appBox)
-		engine.StaticFS("/static", staticBox.HTTPBox())
+		dist := frontend.Dist()
+		static, err := fs.Sub(dist, "static")
+		if err != nil {
+			log.Fatal(err)
+		}
+		r.InitTemplates(dist)
+		engine.StaticFS("/static", http.FS(static))
 	}
 
 	bindInfo := config.Get().Bind + ":" + strconv.Itoa(config.Get().Port)

@@ -6,8 +6,7 @@ import {
   render,
   waitFor,
 } from "@testing-library/react";
-import each from "jest-each";
-import { rest } from "msw";
+import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import InstanceActions from "./InstanceActions";
 import { GntInstance } from "../../api/models";
@@ -15,7 +14,7 @@ import JobWatchContext from "../../contexts/JobWatchContext";
 
 type Actions = "failover" | "migrate" | "start" | "restart" | "shutdown";
 
-const jobIds = {
+const jobIds: Record<Actions, number> = {
   failover: 421,
   migrate: 422,
   start: 423,
@@ -24,20 +23,16 @@ const jobIds = {
 };
 
 const server = setupServer(
-  rest.post<null, { action: Actions }>(
+  http.post(
     "/api/v1/clusters/testClusterName/instances/testInstance/:action",
-    (req, res, ctx) => {
-      const jobId = jobIds[req.params.action];
+    ({ params }) => {
+      const jobId = jobIds[params.action as Actions];
 
       if (!jobId) {
-        return res(ctx.status(400), ctx.body("invalid action"));
+        return new HttpResponse("invalid action", { status: 400 });
       }
 
-      return res(
-        ctx.json({
-          jobId,
-        })
-      );
+      return HttpResponse.json({ jobId });
     }
   )
 );
@@ -67,23 +62,23 @@ function createMockInstance(overrideParams: Partial<GntInstance>): GntInstance {
   };
 }
 
-each([
+test.each<[Actions, Matcher, GntInstance]>([
   ["failover", /^failover$/i, createMockInstance({ isRunning: true })],
   ["migrate", /^migrate$/i, createMockInstance({ isRunning: true })],
   ["start", /^start$/i, createMockInstance({ isRunning: false })],
   ["restart", /^restart$/i, createMockInstance({ isRunning: true })],
   ["shutdown", /^shutdown$/i, createMockInstance({ isRunning: true })],
-]).test(
+])(
   "%s action button triggers corresponding action",
   async (name: Actions, matcher: Matcher, instance: GntInstance) => {
-    const mockTrackJob = jest.fn();
+    const mockTrackJob = vi.fn();
 
     const { findByText, findByRole } = render(
       <JobWatchContext.Provider
         value={{
           trackedJobs: [],
           trackJob: mockTrackJob,
-          untrackJob: jest.fn(),
+          untrackJob: vi.fn(),
         }}
       >
         <InstanceActions clusterName="testClusterName" instance={instance} />

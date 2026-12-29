@@ -2,8 +2,10 @@ package auth
 
 import (
 	"crypto/tls"
+	"errors"
 	"net"
 	"strconv"
+	"strings"
 	"time"
 
 	"gnt-cc/config"
@@ -118,7 +120,7 @@ func validateLdapUser(userID string, password string) bool {
 func searchUserDN(conn *ldap.Conn, cfg config.LDAPConfig, escapedUsername string) (string, error) {
 	searchRequest := ldap.NewSearchRequest(
 		cfg.BaseDN,
-		ldap.ScopeWholeSubtree, ldap.NeverDerefAliases, 1, 10, false,
+		ldap.ScopeWholeSubtree, ldap.NeverDerefAliases, 0, 10, false,
 		formatFilter(cfg.UserFilter, escapedUsername),
 		[]string{}, // dn only
 		nil,
@@ -127,9 +129,11 @@ func searchUserDN(conn *ldap.Conn, cfg config.LDAPConfig, escapedUsername string
 	if err != nil {
 		return "", err
 	}
-	if len(sr.Entries) != 1 {
-		return "", &noUnambiguousUserError{count: len(sr.Entries)}
+	if len(sr.Entries) == 0 {
+		return "", errors.New("user does not exist")
 	}
+	// Take the first match, matching the old client's behavior; directories
+	// where the filter legitimately hits several entries keep working.
 	return sr.Entries[0].DN, nil
 }
 
@@ -155,28 +159,5 @@ func searchGroupsOfUser(conn *ldap.Conn, cfg config.LDAPConfig, escapedUsername 
 // formatFilter substitutes the (already escaped) username into a filter
 // template containing a single %s placeholder.
 func formatFilter(template string, escapedUsername string) string {
-	if pos := indexOfPlaceholder(template); pos >= 0 {
-		return template[:pos] + escapedUsername + template[pos+2:]
-	}
-	return template
-}
-
-func indexOfPlaceholder(s string) int {
-	for i := 0; i+1 < len(s); i++ {
-		if s[i] == '%' && s[i+1] == 's' {
-			return i
-		}
-	}
-	return -1
-}
-
-type noUnambiguousUserError struct {
-	count int
-}
-
-func (e *noUnambiguousUserError) Error() string {
-	if e.count == 0 {
-		return "user does not exist"
-	}
-	return "too many entries returned"
+	return strings.Replace(template, "%s", escapedUsername, 1)
 }

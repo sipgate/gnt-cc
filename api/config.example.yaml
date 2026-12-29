@@ -16,9 +16,10 @@ ldapConfig:
   host: "some.server"
   port: 389
   skipCertificateVerify: false
-  # attempt StartTLS upgrade on plain connections (recommended; set to true
-  # only if your LDAP server does not support StartTLS)
-  skipTLS: false
+  # attempt StartTLS upgrade on plain connections. Defaults to true (plain
+  # connection, matching older gnt-cc versions); set to false to upgrade
+  # with StartTLS if your server supports it (recommended).
+  skipTLS: true
   # use LDAPS (port 636) instead of plain + StartTLS
   useSSL: false
   # optional service account for the user/group searches; without it the

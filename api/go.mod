@@ -3,7 +3,6 @@ module gnt-cc
 go 1.27.5
 
 require (
-	github.com/GeertJohan/go.rice v1.0.3
 	github.com/appleboy/gin-jwt/v2 v2.10.3
 	github.com/gin-contrib/cors v1.7.13
 	github.com/gin-gonic/gin v1.13.0
@@ -24,7 +23,6 @@ require (
 	github.com/bytedance/sonic v1.16.0 // indirect
 	github.com/bytedance/sonic/loader v0.5.3 // indirect
 	github.com/cloudwego/base64x v0.1.7 // indirect
-	github.com/daaku/go.zipexe v1.0.2 // indirect
 	github.com/fsnotify/fsnotify v1.10.1 // indirect
 	github.com/gabriel-vasile/mimetype v1.4.17 // indirect
 	github.com/gin-contrib/sse v1.2.1 // indirect

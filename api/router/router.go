@@ -12,12 +12,12 @@ import (
 	"gnt-cc/repository"
 	"gnt-cc/services"
 	"html/template"
+	"io/fs"
 	"net"
 	"net/http"
 	"strings"
 	"time"
 
-	rice "github.com/GeertJohan/go.rice"
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	swaggerFiles "github.com/swaggo/files"
@@ -101,16 +101,16 @@ func createHTTPTransport(skipCertificateVerify bool) *http.Transport {
 	}
 }
 
-func (r *router) InitTemplates(box *rice.Box) {
+func (r *router) InitTemplates(dist fs.FS) {
 	var err error
-	var tmpl string
 	var message *template.Template
 
-	if tmpl, err = box.String("index.html"); err != nil {
+	tmpl, err := fs.ReadFile(dist, "index.html")
+	if err != nil {
 		panic(err)
 	}
 
-	if message, err = template.New("index.html").Parse(tmpl); err != nil {
+	if message, err = template.New("index.html").Parse(string(tmpl)); err != nil {
 		panic(err)
 	}
 

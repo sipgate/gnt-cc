@@ -8,5 +8,8 @@
 /gnt-cc
 /dist
 
-# Rice stuff
-rice-box.go
+# Embedded web dist (copied from ../web/build at build time)
+/webdist/
+
+# Legacy rice-generated (removed)
+/rice-box.go

@@ -9,7 +9,9 @@
 /dist
 
 # Embedded web dist (copied from ../web/build at build time)
-/webdist/
+/frontend/webdist/*
+!/frontend/webdist/.gitkeep
+!/frontend/webdist/index.html
 
 # Legacy rice-generated (removed)
 /rice-box.go

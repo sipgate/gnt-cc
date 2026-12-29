@@ -30,7 +30,7 @@ func TestGetFuncReturnsLoadedConfig(t *testing.T) {
 			Password:    "supersecret",
 			SSL:         true,
 		}},
-		LDAPConfig: config.LDAPConfig{},
+		LDAPConfig: config.LDAPConfig{SkipTLS: true},
 	}, config.Get())
 }
 
@@ -80,4 +80,23 @@ func TestParsingConfigShouldPanicWithEmptyConfig(t *testing.T) {
 	assert.PanicsWithError(t, "No JWT signing key is set", func() {
 		config.Parse("../testfiles/config.empty.test.yaml")
 	})
+}
+
+func TestParsingConfigShouldPanicWithExampleJwtKeyOutsideDevelopmentMode(t *testing.T) {
+	assert.PanicsWithError(t, "jwtSigningKey is still the example value; generate a random secret", func() {
+		config.Parse("../testfiles/config.example-defaults.test.yaml")
+	})
+}
+
+func TestParsingConfigShouldPanicWithExampleAdminPasswordOutsideDevelopmentMode(t *testing.T) {
+	assert.PanicsWithError(t, "builtin user 'admin' still has the example password 'admin'; change it or use LDAP auth", func() {
+		config.Parse("../testfiles/config.example-password.test.yaml")
+	})
+}
+
+func TestParsingConfigKeepsPlainLDAPDefaultForLegacyConfigs(t *testing.T) {
+	config.Parse("../testfiles/config.ldap.test.yaml")
+	// config.ldap.test.yaml has no skipTLS key: the viper default must
+	// preserve the pre-StartTLS plain-connection behavior.
+	assert.True(t, config.Get().LDAPConfig.SkipTLS)
 }

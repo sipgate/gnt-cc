@@ -1,0 +1,18 @@
+jwtSigningKey: "test"
+authenticationMethod: "ldap"
+publicUrl: "https://gnt-cc.example.com"
+developmentMode: false
+ldapConfig:
+  host: "ldap.example.com"
+  port: 389
+  userFilter: "(&(objectClass=posixAccount)(uid=%s))"
+  groupFilter: "(&(objectClass=posixGroup)(memberUid=%s))"
+  baseDn: "dc=domain,dc=org"
+clusters:
+  - name: "test"
+    hostname: "test-cluster.example.com"
+    port: 5080
+    description: "Ganeti Test Cluster"
+    username: "test"
+    password: "supersecret"
+    ssl: True

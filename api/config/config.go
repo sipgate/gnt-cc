@@ -64,6 +64,9 @@ const (
 	AuthMethodLDAP    = "ldap"
 
 	ConfigFileEnv = "GNT_CC_CONFIG"
+
+	// ExampleJwtSigningKey is the placeholder shipped in config.example.yaml.
+	ExampleJwtSigningKey = "CHANGE_ME_generate_a_random_secret"
 )
 
 var defaultConfigPaths = [...]string{
@@ -114,6 +117,9 @@ func Parse(configPath string) {
 	viper.SetDefault("jwtExpire", "1m")
 	viper.SetDefault("AuthenticationMethod", "builtin")
 	viper.SetDefault("logLevel", "warning")
+	// Preserve the pre-v1.4 behavior for configs written before skipTLS
+	// existed: plain connections stay plain unless skipTLS is set to false.
+	viper.SetDefault("ldapConfig.skipTLS", true)
 
 	err := viper.ReadInConfig()
 	if err != nil {
@@ -183,6 +189,19 @@ func getConfigPath() (string, error) {
 func validateConfig(config *Config) error {
 	if config.JwtSigningKey == "" {
 		return errors.New("No JWT signing key is set")
+	}
+
+	if !config.DevelopmentMode {
+		if config.JwtSigningKey == ExampleJwtSigningKey {
+			return errors.New("jwtSigningKey is still the example value; generate a random secret")
+		}
+		if config.AuthenticationMethod == AuthMethodBuiltin {
+			for _, u := range config.Users {
+				if u.Username == "admin" && u.Password == "admin" {
+					return errors.New("builtin user 'admin' still has the example password 'admin'; change it or use LDAP auth")
+				}
+			}
+		}
 	}
 
 	if config.PublicUrl == "" {

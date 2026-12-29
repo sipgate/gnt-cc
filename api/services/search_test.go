@@ -199,7 +199,7 @@ func TestResourcesService_CollectAll(t *testing.T) {
 					},
 				},
 				Clusters: []model.Resource{
-					{"Cluster01"},
+					{Name: "Cluster01"},
 				},
 			},
 		},
@@ -246,8 +246,8 @@ func TestResourcesService_CollectAll(t *testing.T) {
 					},
 				},
 				Clusters: []model.Resource{
-					{"Cluster01"},
-					{"Cluster02"},
+					{Name: "Cluster01"},
+					{Name: "Cluster02"},
 				},
 			},
 		},

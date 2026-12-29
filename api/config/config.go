@@ -31,9 +31,13 @@ type LDAPConfig struct {
 	Host                  string
 	Port                  int
 	SkipCertificateVerify bool
+	SkipTLS               bool
+	UseSSL                bool
 	BaseDN                string
 	UserFilter            string
 	GroupFilter           string
+	BindDN                string
+	BindPassword          string
 }
 
 type RapiConfig struct {
@@ -80,6 +84,11 @@ func ClusterExists(clusterName string) bool {
 
 func Get() Config {
 	return c
+}
+
+// SetForTesting replaces the active config; for tests only.
+func SetForTesting(config Config) {
+	c = config
 }
 
 func Init() {

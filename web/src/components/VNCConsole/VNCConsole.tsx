@@ -3,7 +3,7 @@ import RFB, {
   CredentialsRequiredCallback,
   DisconnectCallback,
   SecurityFailureCallback,
-} from "@novnc/novnc/core/rfb.js";
+} from "@novnc/novnc";
 import React, { ReactElement, useEffect, useRef, useState } from "react";
 import VNCCtrlAltDelConfirmModal from "../VNCCtrlAltDelConfirmModal/VNCCtrlAltDelConfirmModal";
 import Button from "../Button/Button";

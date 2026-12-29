@@ -27,7 +27,7 @@ jobs:
       - run: |
           cd web
           npm ci
-          npm run test --watchAll=false
+          npm run test
           npm run build
 
       - name: Set up Go 1.27

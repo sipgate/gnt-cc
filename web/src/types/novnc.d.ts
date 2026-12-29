@@ -1,4 +1,4 @@
-declare module "@novnc/novnc/core/rfb.js" {
+declare module "@novnc/novnc" {
   type RFBCredentials = {
     username?: string;
     password?: string;

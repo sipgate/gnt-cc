@@ -27,7 +27,7 @@ func checkAndLogMessage(msgType int) {
 }
 
 func PassThrough(w http.ResponseWriter, r *http.Request, host string, port int) error {
-	log.Infoln("Upgrading connection to websocket")
+	log.Debug("Upgrading connection to websocket")
 
 	var upgrader = websocket.Upgrader{
 		ReadBufferSize:    1024,
@@ -43,14 +43,18 @@ func PassThrough(w http.ResponseWriter, r *http.Request, host string, port int) 
 
 	conn, err := upgrader.Upgrade(w, r, nil)
 	if err != nil {
-		log.Errorf("Failed to set websocket upgrade: %s", err)
+		// misbehaving HTTP client (bad handshake) or a broken
+		// intermediate proxy
+		log.WithFields(log.Fields{"ip": r.RemoteAddr}).
+			Warnf("websocket upgrade failed: %s", err)
 		return err
 	}
 
 	remoteSrv, err := net.Dial("tcp", host+":"+strconv.Itoa(port))
-	log.Infof("Connecting to remote target %s:%d", host, port)
 	if err != nil {
-		log.Errorf("Failed to connect to remote target: %s", err)
+		// backend problem: node unreachable or console port closed
+		log.WithFields(log.Fields{"node": host, "port": port}).
+			Warnf("console target unreachable: %s", err)
 		conn.Close()
 		return err
 	}
@@ -65,14 +69,22 @@ func PassThrough(w http.ResponseWriter, r *http.Request, host string, port int) 
 			buf := make([]byte, 1024)
 			size, err := remoteSrv.Read(buf)
 			if err != nil {
-				log.Warningf("node->gnt-cc: failed to read from remote socket: %s", err)
+				// EOF = console session ended (instance shut down or
+				// node closed the socket); that is routine, not a
+				// backend problem
+				log.Debugf("node->gnt-cc: remote socket closed: %s", err)
 				return
 			}
 			data := buf[:size]
 			log.Debugf("node->gnt-cc: Writing %d Bytes to websocket", len(data))
 			err = conn.WriteMessage(websocket.BinaryMessage, data)
 			if err != nil {
-				log.Warningf("node->gnt-cc: failed to write to websocket: %s", err)
+				// the client vanished mid-session; the console is now
+				// dead, which the operator may want to know about
+				log.WithFields(log.Fields{
+					"node": host,
+					"port": port,
+				}).Warnf("console: failed to write to client: %s", err)
 				return
 			}
 		}
@@ -86,19 +98,18 @@ func PassThrough(w http.ResponseWriter, r *http.Request, host string, port int) 
 			counter++
 			log.Debugf("gnt-cc->node: Loop #%d", counter)
 			msgType, message, err := conn.ReadMessage()
-			if _, ok := err.(*websocket.CloseError); ok {
-				log.Debug("gnt-cc->node: closing websocket")
-				return
-			}
 			if err != nil {
-				log.Warningf("gnt-cc->node: failed to read websocket message: %s", err)
+				// browser tab closed or connection dropped: routine
+				// client disconnect, not a misbehaving client
+				log.Debugf("gnt-cc->node: client disconnected: %s", err)
 				return
 			}
 			checkAndLogMessage(msgType)
 			log.Debugf("gnt-cc->node: Writing %d Bytes to remote socket", len(message))
 			_, err = remoteSrv.Write(message)
 			if err != nil {
-				log.Warningf("gnt-cc->node: failed to write to remote socket: %s", err)
+				log.WithFields(log.Fields{"node": host}).
+					Debugf("console: remote target write failed: %s", err)
 				return
 			}
 		}

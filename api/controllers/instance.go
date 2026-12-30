@@ -45,7 +45,7 @@ func (controller *InstanceController) GetAll(c *gin.Context) {
 // @Success 200 {object} model.JobIDResponse
 // @Router /clusters/{cluster}/instances/{instance}/start [post]
 func (controller *InstanceController) Start(c *gin.Context) {
-	controller.SimpleAction(c, "startup")
+	controller.simpleAction(c, "startup", nil)
 }
 
 // Restart godoc
@@ -55,17 +55,33 @@ func (controller *InstanceController) Start(c *gin.Context) {
 // @Success 200 {object} model.JobIDResponse
 // @Router /clusters/{cluster}/instances/{instance}/restart [post]
 func (controller *InstanceController) Restart(c *gin.Context) {
-	controller.SimpleAction(c, "reboot")
+	controller.simpleAction(c, "reboot", nil)
 }
 
 // Shutdown godoc
 // @Summary Shutdown an instance in a given cluster
 // @Description ...
+// @Accept json
+// @Param body body bodyTimeoutRequest false "optional timeout in seconds; 0 kills the instance immediately"
 // @Produce json
 // @Success 200 {object} model.JobIDResponse
 // @Router /clusters/{cluster}/instances/{instance}/shutdown [post]
 func (controller *InstanceController) Shutdown(c *gin.Context) {
-	controller.SimpleAction(c, "shutdown")
+	var requestBody bodyTimeoutRequest
+
+	if c.Request.Body != nil {
+		if err := c.ShouldBindJSON(&requestBody); err != nil && err.Error() != "EOF" {
+			c.AbortWithStatusJSON(400, createErrorBody("request body must be a JSON object of the form {\"timeout\": 120}"))
+			return
+		}
+	}
+
+	if requestBody.Timeout != nil && *requestBody.Timeout < 0 {
+		c.AbortWithStatusJSON(400, createErrorBody("timeout must not be negative"))
+		return
+	}
+
+	controller.simpleAction(c, "shutdown", requestBody.toShutdownBody())
 }
 
 // Migrate godoc
@@ -75,7 +91,7 @@ func (controller *InstanceController) Shutdown(c *gin.Context) {
 // @Success 200 {object} model.JobIDResponse
 // @Router /clusters/{cluster}/instances/{instance}/migrate [post]
 func (controller *InstanceController) Migrate(c *gin.Context) {
-	controller.SimpleAction(c, "migrate")
+	controller.simpleAction(c, "migrate", nil)
 }
 
 // Failover godoc
@@ -85,14 +101,30 @@ func (controller *InstanceController) Migrate(c *gin.Context) {
 // @Success 200 {object} model.JobIDResponse
 // @Router /clusters/{cluster}/instances/{instance}/failover [post]
 func (controller *InstanceController) Failover(c *gin.Context) {
-	controller.SimpleAction(c, "failover")
+	controller.simpleAction(c, "failover", nil)
 }
 
-func (controller *InstanceController) SimpleAction(c *gin.Context, action string) {
+type bodyTimeoutRequest struct {
+	Timeout *int `json:"timeout"`
+}
+
+// toShutdownBody returns the RAPI request body for a shutdown action:
+// nil (RAPI default of 120s) if no timeout was given, otherwise
+// {"timeout": seconds}. A timeout of 0 makes Ganeti kill the instance
+// process immediately.
+func (r bodyTimeoutRequest) toShutdownBody() interface{} {
+	if r.Timeout == nil {
+		return nil
+	}
+
+	return map[string]int{"timeout": *r.Timeout}
+}
+
+func (controller *InstanceController) simpleAction(c *gin.Context, action string, body interface{}) {
 	clusterName := c.Param("cluster")
 	instanceName := c.Param("instance")
 
-	jobID, err := controller.Actions.PerformSimpleInstanceAction(clusterName, instanceName, action)
+	jobID, err := controller.Actions.PerformSimpleInstanceAction(clusterName, instanceName, action, body)
 
 	if err != nil {
 		abortWithInternalServerError(c, err)

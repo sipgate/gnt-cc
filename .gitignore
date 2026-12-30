@@ -8,3 +8,5 @@
 *.sw?
 test-evidence/
 gnt-cc
+config.yaml
+api/dist/

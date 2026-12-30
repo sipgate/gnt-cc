@@ -19,9 +19,10 @@ type Props = {
 };
 
 function InstanceBanner({ instance }: Props) {
-  const totalStorage = instance.disks
-    .map(({ capacity }) => capacity)
-    .reduce((prev, cur) => prev + cur);
+  const totalStorage = instance.disks.reduce(
+    (prev, { capacity }) => prev + capacity,
+    0,
+  );
 
   return (
     <div className={styles.root}>

@@ -60,6 +60,10 @@ interface UseApiState<TData> {
   error: string | null;
 }
 
+export interface RequestConfigOverride {
+  body?: BodyInit | null;
+}
+
 interface RequestOptions {
   noAuth?: boolean;
   manual?: boolean;
@@ -68,7 +72,10 @@ interface RequestOptions {
 export const useApi = <TData>(
   requestConfig: RequestConfig | string,
   options?: RequestOptions,
-): [UseApiState<TData>, () => Promise<TData | string>] => {
+): [
+  UseApiState<TData>,
+  (configOverride?: RequestConfigOverride) => Promise<TData | string>,
+] => {
   if (typeof requestConfig === "string") {
     requestConfig = {
       slug: requestConfig,
@@ -87,13 +94,20 @@ export const useApi = <TData>(
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const performRequest = async (): Promise<TData | string> => {
+  const performRequest = async (
+    configOverride?: RequestConfigOverride,
+  ): Promise<TData | string> => {
+    const request = {
+      ...(requestConfig as RequestConfig),
+      ...configOverride,
+    };
+
     setError(null);
     setIsLoading(true);
 
     const response = await fetch(
-      buildApiUrl((requestConfig as RequestConfig).slug),
-      makeRequestInit(requestConfig as RequestConfig),
+      buildApiUrl(request.slug),
+      makeRequestInit(request),
     );
 
     if (response.status === 401) {
@@ -122,9 +136,12 @@ export const useApi = <TData>(
     }
   }, [stringifiedConfig]);
 
-  const execute = useCallback(() => {
-    return performRequest();
-  }, [stringifiedConfig]);
+  const execute = useCallback(
+    (configOverride?: RequestConfigOverride) => {
+      return performRequest(configOverride);
+    },
+    [stringifiedConfig],
+  );
 
   return [{ data, isLoading, error }, execute];
 };

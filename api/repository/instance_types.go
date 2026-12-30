@@ -1,5 +1,7 @@
 package repository
 
+import "encoding/json"
+
 type instanceQueryResource struct {
 	Name      string   `json:"name"`
 	Pnode     string   `json:"pnode"`
@@ -33,6 +35,7 @@ type hvParams struct {
 	Acpi                       bool   `json:"acpi,omitempty"`
 	BlockdevPrefix             string `json:"blockdev_prefix,omitempty"`
 	BootOrder                  string `json:"boot_order,omitempty"`
+	BootType                   string `json:"boot_type,omitempty"`
 	BootloaderArgs             string `json:"bootloader_args,omitempty"`
 	BootloaderPath             string `json:"bootloader_path,omitempty"`
 	Cdrom2ImagePath            string `json:"cdrom2_image_path,omitempty"`
@@ -50,6 +53,7 @@ type hvParams struct {
 	Devices                    string `json:"devices,omitempty"`
 	DiskAio                    string `json:"disk_aio,omitempty"`
 	DiskCache                  string `json:"disk_cache,omitempty"`
+	DiskDiscard                string `json:"disk_discard,omitempty"`
 	DiskType                   string `json:"disk_type,omitempty"`
 	DropCapabilities           string `json:"drop_capabilities,omitempty"`
 	ExtraCgroups               string `json:"extra_cgroups,omitempty"`
@@ -112,6 +116,7 @@ type hvParams struct {
 
 type rapiInstanceResponse struct {
 	Name             string        `json:"name"`
+	Hypervisor       string        `json:"hypervisor"`
 	OperState        bool          `json:"oper_state"`
 	AdminState       string        `json:"admin_state"`
 	Status           string        `json:"status"`
@@ -144,8 +149,24 @@ type rapiInstanceResponse struct {
 	UUID             string        `json:"uuid"`
 	BeParams         beParams      `json:"beparams"`
 	CustomBeParams   beParams      `json:"custom_beparams"`
-	HvParams         hvParams      `json:"hvparams"`
-	CustomHvParams   hvParams      `json:"custom_hvparams"`
+	// raw maps: presence of a key matters (a typed struct with omitempty
+	// cannot distinguish "absent" from an explicit false/0/""). The typed
+	// hvParams struct is decoded from RawHvParams separately in Get().
+	RawHvParams    map[string]interface{} `json:"hvparams"`
+	CustomHvParams map[string]interface{} `json:"custom_hvparams"`
+}
+
+// typedHvParams returns the effective hvparams as the typed struct.
+func (r *rapiInstanceResponse) typedHvParams() (hvParams, error) {
+	data, err := json.Marshal(r.RawHvParams)
+	if err != nil {
+		return hvParams{}, err
+	}
+	var hv hvParams
+	if err := json.Unmarshal(data, &hv); err != nil {
+		return hvParams{}, err
+	}
+	return hv, nil
 }
 
 type rapiInstanceNamesResponse []struct {

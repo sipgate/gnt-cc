@@ -1,13 +1,17 @@
 import { createContext } from "react";
 
+export type Theme = "light" | "dark" | "system";
+
 type ThemeContextProps = {
+  theme: Theme;
   isDark: boolean;
-  toggleTheme: () => void;
+  setTheme: (theme: Theme) => void;
 };
 
 export default createContext<ThemeContextProps>({
+  theme: "system",
   isDark: false,
-  toggleTheme: () => {
+  setTheme: () => {
     throw new Error("Not implemented");
   },
 });

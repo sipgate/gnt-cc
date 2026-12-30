@@ -6,6 +6,7 @@ import (
 	"gnt-cc/auth"
 	"gnt-cc/config"
 	"gnt-cc/controllers"
+	"gnt-cc/jobs"
 	"gnt-cc/middleware"
 	"gnt-cc/query"
 	"gnt-cc/rapi_client"
@@ -31,8 +32,9 @@ type router struct {
 	statisticsController controllers.StatisticsController
 	nodeController       controllers.NodeController
 	jobController        controllers.JobController
-	searchController     controllers.SearchController
-	healthController     controllers.HealthController
+	searchController  controllers.SearchController
+	healthController  controllers.HealthController
+	eventController    controllers.EventController
 }
 
 func New(engine *gin.Engine) *router {
@@ -56,6 +58,7 @@ func New(engine *gin.Engine) *router {
 	groupRepository := repository.GroupRepository{RAPIClient: rapiClient}
 	nodeRepository := repository.NodeRepository{RAPIClient: rapiClient, GroupRepository: groupRepository}
 	jobRepository := repository.JobRepository{RAPIClient: rapiClient}
+	eventHub := jobs.NewHub(jobs.NewRAPIAdapter(rapiClient), 2*time.Second)
 	resourcesService := services.ResourcesService{ClusterRepository: &clusterRepository, InstanceRepository: &instanceRepository, NodeRepository: &nodeRepository}
 	searchService := services.SearchService{ResourcesService: &resourcesService}
 
@@ -83,6 +86,7 @@ func New(engine *gin.Engine) *router {
 		SearchService: &searchService,
 	}
 	r.healthController = controllers.HealthController{}
+	r.eventController = controllers.EventController{Hub: eventHub}
 
 	return &r
 }
@@ -141,6 +145,7 @@ func (r *router) SetupAPIRoutes() {
 		})
 
 		authenticated.GET("/clusters", r.clusterController.GetAll)
+		authenticated.GET("/events", r.eventController.Subscribe)
 	}
 
 	authenticated.GET("/search", r.searchController.Search)

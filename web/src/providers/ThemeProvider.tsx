@@ -5,19 +5,43 @@ import React, {
   useState,
 } from "react";
 import ThemeContext from "../contexts/ThemeContext";
+import { Theme } from "../contexts/ThemeContext";
 
 const LIGHT_CLASS = "light";
+const THEME_MODE_ID = "theme-mode";
 const DARK_THEME_ID = "theme-dark";
 
-const savedThemeState = localStorage.getItem(DARK_THEME_ID);
-const initialState = savedThemeState
-  ? (JSON.parse(savedThemeState) as boolean)
-  : false;
+// migrate the pre-#78 boolean preference ("true"/"false") once
+function initialTheme(): Theme {
+  const savedMode = localStorage.getItem(THEME_MODE_ID);
+  if (savedMode === "light" || savedMode === "dark" || savedMode === "system") {
+    return savedMode;
+  }
+  const savedThemeState = localStorage.getItem(DARK_THEME_ID);
+  if (savedThemeState !== null) {
+    const isDark = JSON.parse(savedThemeState) as boolean;
+    return isDark ? "dark" : "light";
+  }
+  return "system";
+}
 
 export default function ThemeProvider({
   children,
 }: PropsWithChildren<unknown>): ReactElement {
-  const [isDark, setIsDark] = useState(initialState);
+  const [theme, setTheme] = useState<Theme>(initialTheme);
+  const [systemIsDark, setSystemIsDark] = useState<boolean>(
+    window.matchMedia("(prefers-color-scheme: dark)").matches,
+  );
+
+  const isDark = theme === "dark" || (theme === "system" && systemIsDark);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    const listener = ({ matches }: MediaQueryListEvent) =>
+      setSystemIsDark(matches);
+    mediaQuery.addEventListener("change", listener);
+    return () => mediaQuery.removeEventListener("change", listener);
+  }, []);
 
   useEffect(() => {
     if (isDark) {
@@ -27,34 +51,17 @@ export default function ThemeProvider({
     }
   }, [isDark]);
 
-  useEffect(() => {
-    const setPreferredMode = (prefersDark: boolean) => {
-      if (savedThemeState === null) {
-        setIsDark(prefersDark);
-      }
-    };
-
-    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-    setPreferredMode(mediaQuery.matches);
-    mediaQuery.addListener(({ matches: prefersDark }) =>
-      setPreferredMode(prefersDark),
-    );
-  }, []);
-
-  function setIsDarkPersistent(value: boolean) {
-    setIsDark(value);
-    localStorage.setItem(DARK_THEME_ID, JSON.stringify(value));
-  }
-
-  function toggleTheme() {
-    setIsDarkPersistent(!isDark);
+  function setThemePersistent(value: Theme) {
+    setTheme(value);
+    localStorage.setItem(THEME_MODE_ID, value);
   }
 
   return (
     <ThemeContext.Provider
       value={{
+        theme,
         isDark,
-        toggleTheme,
+        setTheme: setThemePersistent,
       }}
     >
       {children}

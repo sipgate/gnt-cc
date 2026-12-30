@@ -7,6 +7,9 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"time"
+
+	log "github.com/sirupsen/logrus"
 )
 
 // Get performs a GET request against a cluster's RAPI. Prefer
@@ -68,8 +71,29 @@ func (client rapiClient) GetWithBody(ctx context.Context, clusterName string, sl
 	return parseRAPIResponse(httpResponse)
 }
 
+// do executes the request and logs it at debug level in the same shape
+// as gin's request log (timestamp | status | duration | cluster |
+// method slug), so logLevel: debug makes every outgoing RAPI call
+// visible next to the requests that triggered it.
 func (client rapiClient) do(clusterName, method, slug string, request *http.Request) (*http.Response, error) {
-	return client.http.Do(request)
+	start := time.Now()
+	httpResponse, err := client.http.Do(request)
+	duration := time.Since(start).Round(time.Millisecond)
+
+	status := 0
+	if err == nil {
+		status = httpResponse.StatusCode
+	}
+
+	log.WithFields(log.Fields{
+		"status":   status,
+		"duration": duration,
+		"cluster":  clusterName,
+		"method":   method,
+		"slug":     slug,
+	}).Debug("RAPI request")
+
+	return httpResponse, err
 }
 
 func (client rapiClient) Post(clusterName string, slug string, body interface{}) (Response, error) {

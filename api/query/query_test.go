@@ -1,6 +1,7 @@
 package query_test
 
 import (
+	"context"
 	"errors"
 	"gnt-cc/mocking"
 	"gnt-cc/query"
@@ -39,7 +40,7 @@ func TestPerformReturnsError_WithInvalidRequestConfig(t *testing.T) {
 	}}
 
 	for _, c := range invalidConfigs {
-		_, err := performer.Perform(client, c)
+		_, err := performer.Perform(context.Background(), client, c)
 		assert.Error(t, err)
 	}
 }
@@ -48,7 +49,7 @@ func TestPerformReturnsNoError_WithValidRequestConfig(t *testing.T) {
 	client := mocking.NewRAPIClient()
 	client.On("Get", mock.Anything, mock.Anything).
 		Once().Return(rapi_client.Response{Body: "{}"}, nil)
-	_, err := performer.Perform(client, createValidConfig())
+	_, err := performer.Perform(context.Background(), client, createValidConfig())
 	assert.NoError(t, err)
 }
 
@@ -56,7 +57,7 @@ func TestPerformReturnsError_WhenRAPIClientReturnsError(t *testing.T) {
 	client := mocking.NewRAPIClient()
 	client.On("Get", mock.Anything, mock.Anything).
 		Once().Return(rapi_client.Response{}, errors.New("expected"))
-	_, err := performer.Perform(client, createValidConfig())
+	_, err := performer.Perform(context.Background(), client, createValidConfig())
 	assert.EqualError(t, err, "expected")
 }
 
@@ -66,7 +67,7 @@ func TestPerformReturnsError_WhenRAPIClientReturnsNon200StatusCode(t *testing.T)
 		Once().Return(rapi_client.Response{
 		Status: 502,
 	}, nil)
-	_, err := performer.Perform(client, createValidConfig())
+	_, err := performer.Perform(context.Background(), client, createValidConfig())
 	assert.EqualError(t, err, "RAPI returned status code 502")
 }
 
@@ -74,7 +75,7 @@ func TestPerformReturnsError_WhenRAPIClientReturnsInvalidJSONBody(t *testing.T) 
 	client := mocking.NewRAPIClient()
 	client.On("Get", mock.Anything, mock.Anything).
 		Once().Return(rapi_client.Response{Body: "{"}, nil)
-	_, err := performer.Perform(client, createValidConfig())
+	_, err := performer.Perform(context.Background(), client, createValidConfig())
 	assert.Error(t, err)
 }
 
@@ -87,7 +88,7 @@ func TestPerformCallsRAPIClientGetFuncCorrectly(t *testing.T) {
 		ResourceType: "instance",
 		Fields:       []string{"one", "two"},
 	}
-	_, err := performer.Perform(client, config)
+	_, err := performer.Perform(context.Background(), client, config)
 	assert.NoError(t, err)
 	client.AssertExpectations(t)
 }
@@ -99,7 +100,7 @@ func TestPerformReturnsResourcesArray(t *testing.T) {
 	client := mocking.NewRAPIClient()
 	client.On("Get", mock.Anything, mock.Anything).
 		Once().Return(rapi_client.Response{Body: string(validResponse)}, nil)
-	resources, err := performer.Perform(client, createValidConfig())
+	resources, err := performer.Perform(context.Background(), client, createValidConfig())
 	assert.NoError(t, err)
 	assert.EqualValues(t, []query.Resource{{
 		"name":  "bart",

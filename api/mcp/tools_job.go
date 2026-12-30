@@ -15,7 +15,7 @@ func registerJobTools(server *mcp.Server, deps Dependencies) {
 		Name:        "list_jobs",
 		Description: "List the most recent jobs of a cluster, newest first: ID, summary (the Ganeti operation), status, and received/started/ended timestamps (Unix seconds). Use get_job for the full log of one job.",
 	}, func(ctx context.Context, req *mcp.CallToolRequest, args jobListArgs) (*mcp.CallToolResult, any, error) {
-		jobs, err := deps.JobRepository.GetAll(args.Cluster)
+		jobs, err := deps.JobRepository.GetAll(ctx, args.Cluster)
 		if err != nil {
 			return errorResult(err), nil, nil
 		}
@@ -33,7 +33,7 @@ func registerJobTools(server *mcp.Server, deps Dependencies) {
 		Name:        "get_job",
 		Description: "Get one job with its full operation log: ID, summary, status, timestamps, and per-step log messages.",
 	}, func(ctx context.Context, req *mcp.CallToolRequest, args jobArgs) (*mcp.CallToolResult, any, error) {
-		result, err := deps.JobRepository.Get(args.Cluster, strconv.Itoa(args.Job))
+		result, err := deps.JobRepository.Get(ctx, args.Cluster, strconv.Itoa(args.Job))
 		if err != nil {
 			return errorResult(err), nil, nil
 		}

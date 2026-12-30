@@ -2,10 +2,13 @@ package controllers
 
 import (
 	"fmt"
+	"gnt-cc/middleware"
 	"gnt-cc/model"
 	"gnt-cc/websocket"
 
+	jwt "github.com/appleboy/gin-jwt/v2"
 	"github.com/gin-gonic/gin"
+	log "github.com/sirupsen/logrus"
 )
 
 type InstanceController struct {
@@ -24,7 +27,7 @@ type InstanceController struct {
 // @Router /clusters/{cluster}/instances [get]
 func (controller *InstanceController) GetAll(c *gin.Context) {
 	clusterName := c.Param("cluster")
-	instances, err := controller.Repository.GetAll(clusterName)
+	instances, err := controller.Repository.GetAll(middleware.RAPIContext(c), clusterName)
 
 	if err != nil {
 		abortWithInternalServerError(c, err)
@@ -71,6 +74,11 @@ func (controller *InstanceController) Shutdown(c *gin.Context) {
 
 	if c.Request.Body != nil {
 		if err := c.ShouldBindJSON(&requestBody); err != nil && err.Error() != "EOF" {
+			log.WithFields(log.Fields{
+				"ip":      c.ClientIP(),
+				"request": middleware.RequestIDFrom(c),
+				"error":   err,
+			}).Warn("malformed JSON body on shutdown request")
 			c.AbortWithStatusJSON(400, createErrorBody("request body must be a JSON object of the form {\"timeout\": 120}"))
 			return
 		}
@@ -124,7 +132,7 @@ func (controller *InstanceController) simpleAction(c *gin.Context, action string
 	clusterName := c.Param("cluster")
 	instanceName := c.Param("instance")
 
-	jobID, err := controller.Actions.PerformSimpleInstanceAction(clusterName, instanceName, action, body)
+	jobID, err := controller.Actions.PerformSimpleInstanceAction(middleware.RAPIContext(c), clusterName, instanceName, action, body)
 
 	if err != nil {
 		abortWithInternalServerError(c, err)
@@ -154,7 +162,7 @@ func (controller *InstanceController) Get(c *gin.Context) {
 		return
 	}
 
-	result, err := controller.Repository.Get(clusterName, instanceName)
+	result, err := controller.Repository.Get(middleware.RAPIContext(c), clusterName, instanceName)
 
 	if err != nil {
 		abortWithInternalServerError(c, err)
@@ -188,7 +196,7 @@ func (controller *InstanceController) OpenInstanceConsole(c *gin.Context) {
 		return
 	}
 
-	result, err := controller.Repository.Get(clusterName, instanceName)
+	result, err := controller.Repository.Get(middleware.RAPIContext(c), clusterName, instanceName)
 
 	if err != nil {
 		abortWithInternalServerError(c, err)
@@ -209,6 +217,16 @@ func (controller *InstanceController) OpenInstanceConsole(c *gin.Context) {
 
 	primaryNode := instance.PrimaryNode
 	port := result.NetworkPort
+
+	log.WithFields(log.Fields{
+		"user":     jwt.ExtractClaims(c)["id"],
+		"cluster":  clusterName,
+		"instance": instanceName,
+		"node":     primaryNode,
+		"port":     port,
+		"ip":       c.ClientIP(),
+		"request":  middleware.RequestIDFrom(c),
+	}).Info("opening instance console")
 
 	err = websocket.PassThrough(c.Writer, c.Request, primaryNode, port)
 

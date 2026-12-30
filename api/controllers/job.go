@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"fmt"
+	"gnt-cc/middleware"
 	"gnt-cc/model"
 	"strings"
 
@@ -28,7 +29,7 @@ type GetManyWithLogsOptions struct {
 func (controller *JobController) GetAll(c *gin.Context) {
 	clusterName := c.Param("cluster")
 
-	jobs, err := controller.Repository.GetAll(clusterName)
+	jobs, err := controller.Repository.GetAll(middleware.RAPIContext(c), clusterName)
 
 	if err != nil {
 		abortWithInternalServerError(c, err)
@@ -61,7 +62,7 @@ func (controller *JobController) GetManyWithLogs(c *gin.Context) {
 
 	jobs := []model.GntJob{}
 	for _, id := range strings.Split(options.IDs, ",") {
-		job, err := controller.Repository.Get(clusterName, id)
+		job, err := controller.Repository.Get(middleware.RAPIContext(c), clusterName, id)
 
 		if err != nil {
 			abortWithInternalServerError(c, err)
@@ -95,7 +96,7 @@ func (controller *JobController) Get(c *gin.Context) {
 		return
 	}
 
-	result, err := controller.Repository.Get(clusterName, jobID)
+	result, err := controller.Repository.Get(middleware.RAPIContext(c), clusterName, jobID)
 
 	if err != nil {
 		abortWithInternalServerError(c, err)

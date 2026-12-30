@@ -1,6 +1,7 @@
 package actions_test
 
 import (
+	"context"
 	"errors"
 	"gnt-cc/actions"
 	"gnt-cc/mocking"
@@ -27,7 +28,7 @@ func TestInstanceMethodReturnsError_WhenRAPIReturnsError(t *testing.T) {
 	actions := actions.InstanceActions{RAPIClient: client}
 
 	for _, rapiAction := range rapiActions {
-		_, err := actions.PerformSimpleInstanceAction("testClusterName", "testInstanceName", rapiAction, nil)
+		_, err := actions.PerformSimpleInstanceAction(context.Background(), "testClusterName", "testInstanceName", rapiAction, nil)
 		assert.EqualError(t, err, "expected error")
 	}
 }
@@ -50,7 +51,7 @@ func TestRAPIEndpointIsCalled_WhenInvokingInstanceMethod(t *testing.T) {
 	actions := actions.InstanceActions{RAPIClient: client}
 
 	for _, rapiAction := range rapiActions {
-		jobId, err := actions.PerformSimpleInstanceAction("testClusterName", "testInstanceName", rapiAction, nil)
+		jobId, err := actions.PerformSimpleInstanceAction(context.Background(), "testClusterName", "testInstanceName", rapiAction, nil)
 		assert.Nil(t, err)
 		assert.Equal(t, jobId, 423458)
 	}
@@ -64,7 +65,7 @@ func TestShutdownTimeoutIsPassedToRAPI(t *testing.T) {
 
 	instanceActions := actions.InstanceActions{RAPIClient: client}
 
-	jobId, err := instanceActions.PerformSimpleInstanceAction("testClusterName", "testInstanceName", "shutdown", map[string]int{"timeout": timeout})
+	jobId, err := instanceActions.PerformSimpleInstanceAction(context.Background(), "testClusterName", "testInstanceName", "shutdown", map[string]int{"timeout": timeout})
 
 	assert.Nil(t, err)
 	assert.Equal(t, 42, jobId)

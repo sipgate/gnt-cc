@@ -1,6 +1,7 @@
 package repository_test
 
 import (
+	"context"
 	"gnt-cc/mocking"
 	"gnt-cc/model"
 	"gnt-cc/rapi_client"
@@ -161,7 +162,7 @@ func TestJobRepoGetFuncReturnsSuccessfulResult_OnValidResponses(t *testing.T) {
 			client.On("Get", mock.Anything, mock.Anything).
 				Once().Return(rapi_client.Response{Status: 200, Body: string(validResponse)}, nil)
 			repo := repository.JobRepository{RAPIClient: client}
-			result, err := repo.Get("test", "12345")
+			result, err := repo.Get(context.Background(), "test", "12345")
 
 			assert.NoError(t, err)
 			assert.True(t, result.Found)
@@ -181,7 +182,7 @@ func TestJobRepoGetHandlesEmptyOplog(t *testing.T) {
 			Once().
 			Return(rapi_client.Response{Status: 200, Body: `{"id":1,"status":"success","summary":["x"],"received_ts":[100],"start_ts":[101],"end_ts":[102],` + oplog + `}`}, nil)
 		repo := repository.JobRepository{RAPIClient: client}
-		result, err := repo.Get("test", "1")
+		result, err := repo.Get(context.Background(), "test", "1")
 
 		assert.NoError(t, err, name)
 		assert.True(t, result.Found, name)

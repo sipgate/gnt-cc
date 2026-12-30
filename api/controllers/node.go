@@ -3,6 +3,7 @@ package controllers
 import (
 	"fmt"
 	"github.com/gin-gonic/gin"
+	"gnt-cc/middleware"
 	"gnt-cc/model"
 	"gnt-cc/utils"
 )
@@ -24,7 +25,7 @@ type NodeController struct {
 func (controller *NodeController) GetAll(c *gin.Context) {
 	clusterName := c.Param("cluster")
 
-	nodes, err := controller.Repository.GetAll(clusterName)
+	nodes, err := controller.Repository.GetAll(middleware.RAPIContext(c), clusterName)
 
 	if err != nil {
 		abortWithInternalServerError(c, err)
@@ -56,7 +57,7 @@ func (controller *NodeController) Get(c *gin.Context) {
 		return
 	}
 
-	nodeResult, err := controller.Repository.Get(clusterName, nodeName)
+	nodeResult, err := controller.Repository.Get(middleware.RAPIContext(c), clusterName, nodeName)
 
 	if err != nil {
 		abortWithInternalServerError(c, err)
@@ -67,7 +68,7 @@ func (controller *NodeController) Get(c *gin.Context) {
 		c.AbortWithStatusJSON(404, createErrorBody(fmt.Sprintf(MsgNodeNotFound, nodeName, clusterName)))
 	}
 
-	instances, err := controller.InstanceRepository.GetAll(clusterName)
+	instances, err := controller.InstanceRepository.GetAll(middleware.RAPIContext(c), clusterName)
 
 	if err != nil {
 		abortWithInternalServerError(c, err)

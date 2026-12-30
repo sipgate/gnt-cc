@@ -1,6 +1,7 @@
 package repository_test
 
 import (
+	"context"
 	"errors"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -17,7 +18,7 @@ func TestGroupRepoGetAllFuncReturnsError_WhenRAPIClientReturnsError(t *testing.T
 	client.On("Get", mock.Anything, mock.Anything).
 		Once().Return(rapi_client.Response{}, errors.New("expected error"))
 	repo := repository.GroupRepository{RAPIClient: client}
-	_, err := repo.GetAll("test")
+	_, err := repo.GetAll(context.Background(), "test")
 
 	assert.EqualError(t, err, "expected error")
 }
@@ -27,7 +28,7 @@ func TestGroupRepoGetAllFuncReturnsError_WhenJSONResponseIsInvalid(t *testing.T)
 	client.On("Get", mock.Anything, mock.Anything).
 		Once().Return(rapi_client.Response{Status: 200, Body: "{"}, nil)
 	repo := repository.GroupRepository{RAPIClient: client}
-	_, err := repo.GetAll("test")
+	_, err := repo.GetAll(context.Background(), "test")
 
 	assert.NotNil(t, err)
 }
@@ -38,7 +39,7 @@ func TestGroupRepoGetFuncReturnsGroup(t *testing.T) {
 	client.On("Get", mock.Anything, mock.Anything).
 		Once().Return(rapi_client.Response{Status: 200, Body: string(validResponse)}, nil)
 	repo := repository.GroupRepository{RAPIClient: client}
-	result, err := repo.GetAll("test")
+	result, err := repo.GetAll(context.Background(), "test")
 
 	assert.NoError(t, err)
 	assert.EqualValues(t, []model.GntGroup{

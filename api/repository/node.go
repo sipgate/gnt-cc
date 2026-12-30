@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"gnt-cc/model"
@@ -15,9 +16,9 @@ type NodeRepository struct {
 	GroupRepository GroupRepository
 }
 
-func (repo *NodeRepository) Get(clusterName string, nodeName string) (model.NodeResult, error) {
+func (repo *NodeRepository) Get(ctx context.Context, clusterName string, nodeName string) (model.NodeResult, error) {
 	slug := fmt.Sprintf("/2/nodes/%s", nodeName)
-	response, err := repo.RAPIClient.Get(clusterName, slug)
+	response, err := repo.RAPIClient.Get(ctx, clusterName, slug)
 
 	if err != nil {
 		return model.NodeResult{}, err
@@ -73,8 +74,8 @@ func (repo *NodeRepository) getGroupNameFromUUID(clusterName string, groups []mo
 	return ""
 }
 
-func (repo *NodeRepository) GetAll(clusterName string) ([]model.GntNode, error) {
-	response, err := repo.RAPIClient.Get(clusterName, "/2/nodes?bulk=1")
+func (repo *NodeRepository) GetAll(ctx context.Context, clusterName string) ([]model.GntNode, error) {
+	response, err := repo.RAPIClient.Get(ctx, clusterName, "/2/nodes?bulk=1")
 
 	if err != nil {
 		return nil, err
@@ -89,7 +90,7 @@ func (repo *NodeRepository) GetAll(clusterName string) ([]model.GntNode, error) 
 
 	nodes := make([]model.GntNode, len(nodeData))
 
-	groups, err := repo.GroupRepository.GetAll(clusterName)
+	groups, err := repo.GroupRepository.GetAll(ctx, clusterName)
 	if err != nil {
 		log.Errorf("Failed to lookup group names during NodeRepository.GetAll for in cluster %s", clusterName)
 	}
@@ -117,8 +118,8 @@ func (repo *NodeRepository) GetAll(clusterName string) ([]model.GntNode, error) 
 	return nodes, nil
 }
 
-func (repo *NodeRepository) GetAllNames(clusterName string) ([]string, error) {
-	response, err := repo.RAPIClient.Get(clusterName, "/2/nodes")
+func (repo *NodeRepository) GetAllNames(ctx context.Context, clusterName string) ([]string, error) {
+	response, err := repo.RAPIClient.Get(ctx, clusterName, "/2/nodes")
 
 	if err != nil {
 		return nil, err

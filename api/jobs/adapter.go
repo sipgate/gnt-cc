@@ -18,7 +18,9 @@ func NewRAPIAdapter(client rapi_client.Client) RAPIReader {
 }
 
 func (a *rapiAdapter) Get(ctx context.Context, clusterName string, slug string) (Response, error) {
-	response, err := a.client.GetContext(ctx, clusterName, slug)
+	// mark as poller-originated so rapi_client logs failures at debug
+	// level; the poller logs its own state transitions instead
+	response, err := a.client.Get(rapi_client.PollingContext(ctx), clusterName, slug)
 	if err != nil {
 		return Response{}, err
 	}
@@ -26,7 +28,7 @@ func (a *rapiAdapter) Get(ctx context.Context, clusterName string, slug string) 
 }
 
 func (a *rapiAdapter) GetWithBody(ctx context.Context, clusterName string, slug string, contentType string, body []byte) (Response, error) {
-	response, err := a.client.GetWithBody(ctx, clusterName, slug, contentType, body)
+	response, err := a.client.GetWithBody(rapi_client.PollingContext(ctx), clusterName, slug, contentType, body)
 	if err != nil {
 		return Response{}, err
 	}

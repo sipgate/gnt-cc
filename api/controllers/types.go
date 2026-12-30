@@ -1,28 +1,32 @@
 package controllers
 
-import "gnt-cc/model"
+import (
+	"context"
+
+	"gnt-cc/model"
+)
 
 type (
 	nodeRepository interface {
-		Get(clusterName string, nodeName string) (model.NodeResult, error)
-		GetAll(clusterName string) ([]model.GntNode, error)
+		Get(ctx context.Context, clusterName string, nodeName string) (model.NodeResult, error)
+		GetAll(ctx context.Context, clusterName string) ([]model.GntNode, error)
 	}
 
 	instanceRepository interface {
-		Get(clusterName string, instanceName string) (model.InstanceResult, error)
-		GetAll(clusterName string) ([]model.GntInstance, error)
+		Get(ctx context.Context, clusterName string, instanceName string) (model.InstanceResult, error)
+		GetAll(ctx context.Context, clusterName string) ([]model.GntInstance, error)
 	}
 
 	jobRepository interface {
-		GetAll(clusterName string) ([]model.GntJob, error)
-		Get(clusterName, jobID string) (model.JobResult, error)
+		GetAll(ctx context.Context, clusterName string) ([]model.GntJob, error)
+		Get(ctx context.Context, clusterName, jobID string) (model.JobResult, error)
 	}
 
 	instanceActions interface {
-		PerformSimpleInstanceAction(clusterName string, instanceName string, rapiAction string, body interface{}) (int, error)
+		PerformSimpleInstanceAction(ctx context.Context, clusterName string, instanceName string, rapiAction string, body interface{}) (int, error)
 	}
 
 	searchService interface {
-		Search(query string) model.SearchResults
+		Search(ctx context.Context, query string) model.SearchResults
 	}
 )

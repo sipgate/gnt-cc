@@ -12,13 +12,11 @@ import (
 	log "github.com/sirupsen/logrus"
 )
 
-// Get performs a GET request against a cluster's RAPI. Prefer
-// GetContext so the request can be cancelled (poller shutdown).
-func (client rapiClient) Get(clusterName string, slug string) (Response, error) {
-	return client.GetContext(context.Background(), clusterName, slug)
-}
-
-func (client rapiClient) GetContext(ctx context.Context, clusterName string, slug string) (Response, error) {
+// Get performs a GET request against a cluster's RAPI. The context
+// carries cancellation, the request ID for log correlation and the
+// polling marker; controllers pass their request context, the job
+// poller a PollingContext.
+func (client rapiClient) Get(ctx context.Context, clusterName string, slug string) (Response, error) {
 	clusterURL, exists := client.clusterUrls[clusterName]
 
 	if !exists {
@@ -48,7 +46,12 @@ func (client rapiClient) GetWithBody(ctx context.Context, clusterName string, sl
 		return Response{}, fmt.Errorf("cluster not found: %s", clusterName)
 	}
 
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, clusterURL+slug, bytes.NewBuffer(body))
+	request, err := http.NewRequestWithContext(
+		ctx,
+		http.MethodGet,
+		clusterURL+slug,
+		bytes.NewReader(body),
+	)
 	if err != nil {
 		return Response{}, err
 	}
@@ -81,6 +84,22 @@ func PollingContext(ctx context.Context) context.Context {
 	return context.WithValue(ctx, pollingCtxKey, struct{}{})
 }
 
+// requestIDCtxKey carries the gnt-cc request ID through the call
+// chain into do(), so outgoing RAPI calls correlate with the gin
+// access log and the request-scoped logrus lines.
+type requestIDCtxKeyType struct{}
+
+var requestIDCtxKey requestIDCtxKeyType
+
+// WithRequestID returns a context that tags all RAPI requests made
+// through it with the given request ID for log correlation.
+func WithRequestID(ctx context.Context, id string) context.Context {
+	if id == "" {
+		return ctx
+	}
+	return context.WithValue(ctx, requestIDCtxKey, id)
+}
+
 // do executes the request and logs it at debug level in the same shape
 // as gin's request log (timestamp | status | duration | cluster |
 // method slug), so logLevel: debug makes every outgoing RAPI call
@@ -104,6 +123,9 @@ func (client rapiClient) do(clusterName, method, slug string, request *http.Requ
 		"cluster":  clusterName,
 		"method":   method,
 		"slug":     slug,
+	}
+	if id, ok := request.Context().Value(requestIDCtxKey).(string); ok {
+		fields["request"] = id
 	}
 	log.WithFields(fields).Debug("RAPI request")
 
@@ -137,15 +159,15 @@ func isBackendProblem(status int) bool {
 	return status == 401 || status == 403 || status >= 500
 }
 
-func (client rapiClient) Post(clusterName string, slug string, body interface{}) (Response, error) {
-	return client.modify(clusterName, slug, body, http.MethodPost)
+func (client rapiClient) Post(ctx context.Context, clusterName string, slug string, body interface{}) (Response, error) {
+	return client.modify(ctx, clusterName, slug, body, http.MethodPost)
 }
 
-func (client rapiClient) Put(clusterName string, slug string, body interface{}) (Response, error) {
-	return client.modify(clusterName, slug, body, http.MethodPut)
+func (client rapiClient) Put(ctx context.Context, clusterName string, slug string, body interface{}) (Response, error) {
+	return client.modify(ctx, clusterName, slug, body, http.MethodPut)
 }
 
-func (client rapiClient) modify(clusterName string, slug string, body interface{}, method string) (Response, error) {
+func (client rapiClient) modify(ctx context.Context, clusterName string, slug string, body interface{}, method string) (Response, error) {
 	clusterURL, exists := client.clusterUrls[clusterName]
 
 	if !exists {
@@ -158,7 +180,8 @@ func (client rapiClient) modify(clusterName string, slug string, body interface{
 		return Response{}, fmt.Errorf("could not prepare request: %s", err)
 	}
 
-	request, err := http.NewRequest(
+	request, err := http.NewRequestWithContext(
+		ctx,
 		method,
 		clusterURL+slug,
 		bytes.NewBuffer(jsonBody),

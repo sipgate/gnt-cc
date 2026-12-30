@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"sort"
@@ -12,7 +13,7 @@ import (
 
 type (
 	queryPerformer interface {
-		Perform(client rapi_client.Client, config query.RequestConfig) ([]query.Resource, error)
+		Perform(ctx context.Context, client rapi_client.Client, config query.RequestConfig) ([]query.Resource, error)
 	}
 
 	InstanceRepository struct {
@@ -41,9 +42,9 @@ var (
 	}
 )
 
-func (repo *InstanceRepository) Get(clusterName string, instanceName string) (model.InstanceResult, error) {
+func (repo *InstanceRepository) Get(ctx context.Context, clusterName string, instanceName string) (model.InstanceResult, error) {
 	slug := fmt.Sprintf("/2/instances/%s", instanceName)
-	response, err := repo.RAPIClient.Get(clusterName, slug)
+	response, err := repo.RAPIClient.Get(ctx, clusterName, slug)
 
 	if err != nil {
 		return model.InstanceResult{}, err
@@ -105,8 +106,8 @@ func (repo *InstanceRepository) Get(clusterName string, instanceName string) (mo
 	}, nil
 }
 
-func (repo *InstanceRepository) GetAll(clusterName string) ([]model.GntInstance, error) {
-	resources, err := repo.QueryPerformer.Perform(repo.RAPIClient, query.RequestConfig{
+func (repo *InstanceRepository) GetAll(ctx context.Context, clusterName string) ([]model.GntInstance, error) {
+	resources, err := repo.QueryPerformer.Perform(ctx, repo.RAPIClient, query.RequestConfig{
 		ClusterName:  clusterName,
 		ResourceType: "instance",
 		Fields: []string{
@@ -126,8 +127,8 @@ func (repo *InstanceRepository) GetAll(clusterName string) ([]model.GntInstance,
 	return parseInstanceResourceArray(resources)
 }
 
-func (repo *InstanceRepository) GetAllNames(clusterName string) ([]string, error) {
-	response, err := repo.RAPIClient.Get(clusterName, "/2/instances")
+func (repo *InstanceRepository) GetAllNames(ctx context.Context, clusterName string) ([]string, error) {
+	response, err := repo.RAPIClient.Get(ctx, clusterName, "/2/instances")
 
 	if err != nil {
 		return nil, err

@@ -1,6 +1,7 @@
 package rapi_client_test
 
 import (
+	"context"
 	"gnt-cc/config"
 	"gnt-cc/rapi_client"
 	"testing"
@@ -41,7 +42,7 @@ func TestGetMethodCallsCorrectURLs(t *testing.T) {
 	assert.NoError(t, err)
 
 	for _, cluster := range clusters {
-		_, err = client.Get(cluster.Name, "/test")
+		_, err = client.Get(context.Background(), cluster.Name, "/test")
 		assert.NoError(t, err)
 	}
 
@@ -61,7 +62,7 @@ func TestPostMethodCallsCorrectURLs(t *testing.T) {
 	assert.NoError(t, err)
 
 	for _, cluster := range clusters {
-		_, err = client.Post(cluster.Name, "/test", "")
+		_, err = client.Post(context.Background(), cluster.Name, "/test", "")
 		assert.NoError(t, err)
 	}
 
@@ -79,7 +80,7 @@ func TestPostMethodWillReturnError_WhenRequestBodyIsInvalid(t *testing.T) {
 
 	client, err := rapi_client.New([]config.ClusterConfig{createTestConfigSSL("test1")}, mock)
 	assert.NoError(t, err)
-	_, err = client.Post("test1", "/test", invalidBody)
+	_, err = client.Post(context.Background(), "test1", "/test", invalidBody)
 
 	assert.NotNil(t, err)
 	info := mock.GetCallCountInfo()
@@ -92,7 +93,7 @@ func TestGetFuncWillCorrectlyParseResponseBody(t *testing.T) {
 		httpmock.NewStringResponder(200, `{ "test": "Test" }`))
 
 	client, _ := rapi_client.New(getDefaultTestClusters(), mock)
-	response, err := client.Get("test", "/")
+	response, err := client.Get(context.Background(), "test", "/")
 	assert.NoError(t, err)
 	assert.EqualValues(t, 200, response.Status)
 	assert.EqualValues(t, `{ "test": "Test" }`, response.Body)
@@ -104,7 +105,7 @@ func TestPostFuncWillCorrectlyParseResponseBody(t *testing.T) {
 		httpmock.NewStringResponder(200, `{ "test": "Test" }`))
 
 	client, _ := rapi_client.New(getDefaultTestClusters(), mock)
-	response, err := client.Post("test", "/", "")
+	response, err := client.Post(context.Background(), "test", "/", "")
 	assert.NoError(t, err)
 	assert.EqualValues(t, 200, response.Status)
 	assert.EqualValues(t, `{ "test": "Test" }`, response.Body)
@@ -116,7 +117,7 @@ func TestGetFuncWillReturnErrorHTTPStatusCode(t *testing.T) {
 		httpmock.NewStringResponder(404, ""))
 
 	client, _ := rapi_client.New(getDefaultTestClusters(), mock)
-	response, _ := client.Get("test", "/")
+	response, _ := client.Get(context.Background(), "test", "/")
 	assert.EqualValues(t, 404, response.Status)
 }
 
@@ -126,6 +127,6 @@ func TestPostFuncWillReturnErrorHTTPStatusCode(t *testing.T) {
 		httpmock.NewStringResponder(404, ""))
 
 	client, _ := rapi_client.New(getDefaultTestClusters(), mock)
-	response, _ := client.Post("test", "/", "")
+	response, _ := client.Post(context.Background(), "test", "/", "")
 	assert.EqualValues(t, 404, response.Status)
 }

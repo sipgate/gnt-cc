@@ -1,6 +1,7 @@
 package repository_test
 
 import (
+	"context"
 	"testing"
 
 	"gnt-cc/mocking"
@@ -18,7 +19,7 @@ func getBootSettings(t *testing.T, body string) model.GntBootSettings {
 	client.On("Get", mock.Anything, mock.Anything).
 		Once().Return(rapi_client.Response{Status: 200, Body: body}, nil)
 	repo := repository.InstanceRepository{RAPIClient: client}
-	result, err := repo.Get("test", "instance")
+	result, err := repo.Get(context.Background(), "test", "instance")
 	assert.NoError(t, err)
 	assert.True(t, result.Found)
 	return result.Instance.Boot
@@ -85,7 +86,7 @@ func TestCustomHvParamNamesIsSortedKeySetOfCustomHvParams(t *testing.T) {
 			"beparams": {}, "disk.sizes": [], "nic.uuids": []
 		}`}, nil)
 	repo := repository.InstanceRepository{RAPIClient: client}
-	result, err := repo.Get("test", "instance")
+	result, err := repo.Get(context.Background(), "test", "instance")
 
 	assert.NoError(t, err)
 	assert.True(t, result.Found)
@@ -100,7 +101,7 @@ func TestIsKvmInferredFromHvParams_WhenHypervisorFieldIsAbsent(t *testing.T) {
 			"beparams": {}, "disk.sizes": [], "nic.uuids": []
 		}`}, nil)
 	repo := repository.InstanceRepository{RAPIClient: client}
-	result, err := repo.Get("test", "instance")
+	result, err := repo.Get(context.Background(), "test", "instance")
 
 	assert.NoError(t, err)
 	assert.True(t, result.Found)
@@ -117,7 +118,7 @@ func TestIsKvmNotInferredForXenHvmStyleHvParams(t *testing.T) {
 			"beparams": {}, "disk.sizes": [], "nic.uuids": []
 		}`}, nil)
 	repo := repository.InstanceRepository{RAPIClient: client}
-	result, err := repo.Get("test", "instance")
+	result, err := repo.Get(context.Background(), "test", "instance")
 
 	assert.NoError(t, err)
 	assert.True(t, result.Found)
@@ -133,7 +134,7 @@ func TestIsKvmExplicitHypervisorFieldWins(t *testing.T) {
 			"beparams": {}, "disk.sizes": [], "nic.uuids": []
 		}`}, nil)
 	repo := repository.InstanceRepository{RAPIClient: client}
-	result, err := repo.Get("test", "instance")
+	result, err := repo.Get(context.Background(), "test", "instance")
 
 	assert.NoError(t, err)
 	assert.True(t, result.Found)

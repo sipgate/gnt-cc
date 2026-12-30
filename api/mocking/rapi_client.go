@@ -15,26 +15,20 @@ func NewRAPIClient() *MockRAPIClient {
 	return new(MockRAPIClient)
 }
 
-func (mock *MockRAPIClient) Get(clusterName string, slug string) (rapi_client.Response, error) {
+func (mock *MockRAPIClient) Get(ctx context.Context, clusterName string, slug string) (rapi_client.Response, error) {
 	args := mock.Called(clusterName, slug)
 
 	return args.Get(0).(rapi_client.Response), args.Error(1)
 }
 
-func (mock *MockRAPIClient) Post(clusterName string, slug string, body interface{}) (rapi_client.Response, error) {
+func (mock *MockRAPIClient) Post(ctx context.Context, clusterName string, slug string, body interface{}) (rapi_client.Response, error) {
 	args := mock.Called(clusterName, slug, body)
 
 	return args.Get(0).(rapi_client.Response), args.Error(1)
 }
 
-func (mock *MockRAPIClient) Put(clusterName string, slug string, body interface{}) (rapi_client.Response, error) {
+func (mock *MockRAPIClient) Put(ctx context.Context, clusterName string, slug string, body interface{}) (rapi_client.Response, error) {
 	args := mock.Called(clusterName, slug, body)
-
-	return args.Get(0).(rapi_client.Response), args.Error(1)
-}
-
-func (mock *MockRAPIClient) GetContext(ctx context.Context, clusterName string, slug string) (rapi_client.Response, error) {
-	args := mock.Called(clusterName, slug)
 
 	return args.Get(0).(rapi_client.Response), args.Error(1)
 }

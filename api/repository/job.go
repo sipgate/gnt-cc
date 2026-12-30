@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"gnt-cc/model"
@@ -12,8 +13,8 @@ type JobRepository struct {
 	RAPIClient rapi_client.Client
 }
 
-func (repo *JobRepository) GetAll(clusterName string) ([]model.GntJob, error) {
-	response, err := repo.RAPIClient.Get(clusterName, "/2/jobs?bulk=1")
+func (repo *JobRepository) GetAll(ctx context.Context, clusterName string) ([]model.GntJob, error) {
+	response, err := repo.RAPIClient.Get(ctx, clusterName, "/2/jobs?bulk=1")
 
 	if err != nil {
 		return nil, err
@@ -46,9 +47,9 @@ func (repo *JobRepository) GetAll(clusterName string) ([]model.GntJob, error) {
 	return jobs, nil
 }
 
-func (repo *JobRepository) Get(clusterName, jobID string) (model.JobResult, error) {
+func (repo *JobRepository) Get(ctx context.Context, clusterName, jobID string) (model.JobResult, error) {
 	slug := fmt.Sprintf("/2/jobs/%s", jobID)
-	response, err := repo.RAPIClient.Get(clusterName, slug)
+	response, err := repo.RAPIClient.Get(ctx, clusterName, slug)
 
 	if err != nil {
 		return model.JobResult{}, err

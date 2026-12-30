@@ -1,6 +1,7 @@
 package repository_test
 
 import (
+	"context"
 	"errors"
 	"gnt-cc/mocking"
 	"gnt-cc/model"
@@ -18,7 +19,7 @@ func TestNodeRepoGetAllFuncReturnsError_WhenRAPIClientReturnsError(t *testing.T)
 	client.On("Get", mock.Anything, mock.Anything).
 		Once().Return(rapi_client.Response{}, errors.New("expected error"))
 	repo := repository.NodeRepository{RAPIClient: client}
-	_, err := repo.GetAll("test")
+	_, err := repo.GetAll(context.Background(), "test")
 
 	assert.EqualError(t, err, "expected error")
 }
@@ -28,7 +29,7 @@ func TestNodeRepoGetAllNamesFuncReturnsError_WhenRAPIClientReturnsError(t *testi
 	client.On("Get", mock.Anything, mock.Anything).
 		Once().Return(rapi_client.Response{}, errors.New("expected error"))
 	repo := repository.NodeRepository{RAPIClient: client}
-	_, err := repo.GetAllNames("test")
+	_, err := repo.GetAllNames(context.Background(), "test")
 
 	assert.EqualError(t, err, "expected error")
 }
@@ -38,7 +39,7 @@ func TestNodeRepoGetFuncReturnsError_WhenRAPIClientReturnsError(t *testing.T) {
 	client.On("Get", mock.Anything, mock.Anything).
 		Once().Return(rapi_client.Response{}, errors.New("expected error"))
 	repo := repository.NodeRepository{RAPIClient: client}
-	_, err := repo.Get("test", "node")
+	_, err := repo.Get(context.Background(), "test", "node")
 
 	assert.EqualError(t, err, "expected error")
 }
@@ -48,7 +49,7 @@ func TestNodeRepoGetFuncReturnsNotFoundResult_WhenRAPIClientReturns404(t *testin
 	client.On("Get", mock.Anything, mock.Anything).
 		Once().Return(rapi_client.Response{Status: 404, Body: ""}, nil)
 	repo := repository.NodeRepository{RAPIClient: client}
-	result, err := repo.Get("test", "node")
+	result, err := repo.Get(context.Background(), "test", "node")
 
 	assert.NoError(t, err)
 	assert.False(t, result.Found)
@@ -59,7 +60,7 @@ func TestNodeRepoGetFuncReturnsError_WhenJSONResponseIsInvalid(t *testing.T) {
 	client.On("Get", mock.Anything, mock.Anything).
 		Once().Return(rapi_client.Response{Status: 200, Body: "{"}, nil)
 	repo := repository.NodeRepository{RAPIClient: client}
-	_, err := repo.Get("test", "node")
+	_, err := repo.Get(context.Background(), "test", "node")
 
 	assert.NotNil(t, err)
 }
@@ -69,7 +70,7 @@ func TestNodeRepoGetAllFuncReturnsError_WhenJSONResponseIsInvalid(t *testing.T) 
 	client.On("Get", mock.Anything, mock.Anything).
 		Once().Return(rapi_client.Response{Status: 200, Body: "{"}, nil)
 	repo := repository.NodeRepository{RAPIClient: client}
-	_, err := repo.GetAll("test")
+	_, err := repo.GetAll(context.Background(), "test")
 
 	assert.NotNil(t, err)
 }
@@ -79,7 +80,7 @@ func TestNodeRepoGetAllNamesFuncReturnsError_WhenJSONResponseIsInvalid(t *testin
 	client.On("Get", mock.Anything, mock.Anything).
 		Once().Return(rapi_client.Response{Status: 200, Body: "{"}, nil)
 	repo := repository.NodeRepository{RAPIClient: client}
-	_, err := repo.GetAllNames("test")
+	_, err := repo.GetAllNames(context.Background(), "test")
 
 	assert.NotNil(t, err)
 }
@@ -94,7 +95,7 @@ func TestNodeRepoGetAllFuncReturnsNodes(t *testing.T) {
 		Once().Return(rapi_client.Response{Status: 200, Body: string(validGroupsResponse)}, nil)
 	groupRepo := repository.GroupRepository{RAPIClient: client}
 	repo := repository.NodeRepository{RAPIClient: client, GroupRepository: groupRepo}
-	nodes, err := repo.GetAll("test")
+	nodes, err := repo.GetAll(context.Background(), "test")
 
 	assert.NoError(t, err)
 	assert.EqualValues(t, []model.GntNode{{
@@ -134,7 +135,7 @@ func TestNodeRepoGetAllNamesFuncReturnsNodes(t *testing.T) {
 		Once().Return(rapi_client.Response{Status: 200, Body: string(validNodeNamesResponse)}, nil)
 	groupRepo := repository.GroupRepository{RAPIClient: client}
 	repo := repository.NodeRepository{RAPIClient: client, GroupRepository: groupRepo}
-	nodes, err := repo.GetAllNames("test")
+	nodes, err := repo.GetAllNames(context.Background(), "test")
 
 	assert.NoError(t, err)
 	assert.EqualValues(t, []string{
@@ -150,7 +151,7 @@ func TestNodeRepoGetFuncReturnsNode(t *testing.T) {
 	client.On("Get", mock.Anything, mock.Anything).
 		Once().Return(rapi_client.Response{Status: 200, Body: string(validResponse)}, nil)
 	repo := repository.NodeRepository{RAPIClient: client}
-	result, err := repo.Get("test", "node")
+	result, err := repo.Get(context.Background(), "test", "node")
 
 	assert.NoError(t, err)
 	assert.True(t, result.Found)

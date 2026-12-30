@@ -29,6 +29,59 @@ This is an incomplete list of available/upcoming features.
 - [ ] Configure clusters
 - [ ] Node details
 
+# Reading the logs
+
+gnt-cc writes two kinds of lines to stdout, distinguished by their tag. They
+interleave in one stream and correlate via the request ID.
+
+```text
+[GIN]    2026/12/30 - 13:05:08 | 200 |       259ms | request=p6mjfovcyl2n6rrcozdsdycyhe | 10.0.0.5 | alice | POST "/api/v1/login"
+[GNT-CC] 2026/12/30 - 13:05:12 | DEBUG | 200 | 60.42ms | request=- | HQ | GET /2/jobs
+```
+
+**`[GIN]` — one line per incoming HTTP request**
+
+```text
+[GIN] timestamp | status | duration | request=<id> | client ip | user | METHOD "path"
+```
+
+`user` is `-` for unauthenticated requests. The request ID is also sent back
+to the client in the `X-Request-ID` response header, so a caller can
+correlate its side with the logs.
+
+**`[GNT-CC]` — everything else** (level, then either the logrus message with
+`key=value` fields or a RAPI request in the compact form shown above):
+
+```text
+[GNT-CC] timestamp | LEVEL | message key=value ...
+```
+
+The same `request-id` appears on both line kinds and on all log messages
+belonging to one request — a full trace of one user action looks like:
+
+```text
+[GNT-CC] ... | INFO | login successful auth=ldap ip=10.0.0.5 request=p6mjfovcyl... user=alice
+[GIN]    ... | 200 | 2ms | request=p6mjfovcyl... | 10.0.0.5 | alice | POST "/api/v1/login"
+[GIN]    ... | 200 | 154ms | request=3s5igbsd55... | 10.0.0.5 | alice | GET "/api/v1/clusters/HQ/instances"
+[GNT-CC] ... | DEBUG | 200 | 120.11ms | request=3s5igbsd55... | HQ | GET /2/query/instance?fields=...
+[GNT-CC] ... | WARNING | RAPI returned error status cluster=HQ method=GET request=3s5igbsd55... slug=/2/nodes status=502
+```
+
+The RAPI lines mirror the `[GIN]` columns (status | duration | request |
+client | method target), where *client* is the remote cluster; the request
+column is `-` for background poller calls that belong to no request.
+
+Background activity (job polling for the live event stream) has no request
+ID; it correlates by `cluster=` instead. Poller failures log one warning when
+a cluster's polling *starts* failing and one info line on recovery — not one
+per 2-second poll cycle.
+
+Log levels (`logLevel` in the config): `warning` (default) keeps output
+minimal — the `[GIN]` access log, backend problems (Ganeti RAPI, LDAP),
+authentication failures and misbehaving clients. `info` adds logins/logouts,
+console opens and poller lifecycle. `debug` adds every outgoing RAPI request
+and further internals.
+
 # Development
 
 For build/test/development information, please check the relevant READMEs for [frontend](web/README.md) and [backend](api/README.md).

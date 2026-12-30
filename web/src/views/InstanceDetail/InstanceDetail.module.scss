@@ -28,3 +28,52 @@
     border-bottom: 1px solid var(--color-separator);
   }
 }
+
+.settings {
+  margin-top: 1rem;
+}
+
+.setting {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.25rem 0;
+
+  &:not(:last-child) {
+    border-bottom: 1px solid var(--color-separator);
+  }
+}
+
+.settingLabel {
+  color: var(--color-emphasis-medium);
+}
+
+.settingValue {
+  font-family: monospace;
+  font-size: 1rem;
+  text-align: right;
+}
+
+.overrideMarker {
+  display: inline-block;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-left: 0.35rem;
+  border-radius: 50%;
+  background-color: var(--color-warning);
+  vertical-align: middle;
+}
+
+.overrideLegend {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 1rem;
+  color: var(--color-emphasis-medium);
+
+  > .overrideMarker {
+    margin-left: 0;
+  }
+}
+

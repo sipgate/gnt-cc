@@ -92,6 +92,8 @@ afterAll(() => server.close());
 function createMockInstance(overrideParams: Partial<GntInstance>): GntInstance {
   return {
     name: "testInstance",
+    hypervisor: "kvm",
+    isKvm: true,
     cpuCount: 1,
     disks: [createMockDisk("drbd")],
     isRunning: true,
@@ -100,7 +102,32 @@ function createMockInstance(overrideParams: Partial<GntInstance>): GntInstance {
     nicInfo: {
       nicTypeFriendly: "Realtek RTL8139",
       nicType: "rtl8139",
+      vhostNet: true,
+      vnetHdr: true,
+      virtioNetQueues: 1,
     },
+    diskInfo: {
+      diskType: "paravirtual",
+      diskTypeFriendly: "VirtIO",
+      diskAio: "native",
+      diskCache: "none",
+      diskDiscard: "ignore",
+    },
+    boot: {
+      bootType: "bios",
+      machineType: "i440fx",
+      directKernelBoot: false,
+    },
+    hypervisorSettings: {
+      acpi: true,
+      cpuType: "host",
+      cpuTypeFriendly: "Host CPU (passthrough)",
+      rebootBehavior: "reboot",
+      serialConsole: false,
+      useChroot: false,
+      migrationDowntime: 0,
+    },
+    customHvParamNames: [],
     offersVnc: false,
     primaryNode: "node1",
     secondaryNodes: [],

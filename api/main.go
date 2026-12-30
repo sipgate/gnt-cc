@@ -3,6 +3,7 @@ package main
 import (
 	"gnt-cc/config"
 	"gnt-cc/frontend"
+	"gnt-cc/logging"
 	"gnt-cc/router"
 	"io/fs"
 	"net/http"
@@ -34,6 +35,10 @@ import (
 
 func main() {
 	config.Init()
+
+	// log lines in the same shape as gin's request log so both
+	// interleave readably; level comes from logLevel in the config
+	logging.Init()
 
 	if !config.Get().DevelopmentMode {
 		gin.SetMode(gin.ReleaseMode)

@@ -113,6 +113,11 @@ func parseJobTimestamp(job *rapiJobResponse) timestamps {
 }
 
 func parseToJobLog(log [][]json.RawMessage) (*[]model.GntJobLogEntry, error) {
+	// jobs whose operations produced no log entries report "oplog": []
+	if len(log) == 0 || len(log[0]) == 0 {
+		return &[]model.GntJobLogEntry{}, nil
+	}
+
 	opLogEntries := make([]model.GntJobLogEntry, len(log[0]))
 	for i, entryRaw := range log[0] {
 		entry, err := parseToJobLogEntry(entryRaw)

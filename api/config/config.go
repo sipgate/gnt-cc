@@ -44,6 +44,11 @@ type RapiConfig struct {
 	SkipCertificateVerify bool
 }
 
+type MCPConfig struct {
+	Enabled bool
+	ApiKey  string
+}
+
 type Config struct {
 	Bind                 string
 	Port                 int
@@ -57,6 +62,7 @@ type Config struct {
 	Clusters             []ClusterConfig
 	LDAPConfig           LDAPConfig
 	RapiConfig           RapiConfig
+	MCP                  MCPConfig `mapstructure:"mcp"`
 }
 
 const (
@@ -67,6 +73,10 @@ const (
 
 	// ExampleJwtSigningKey is the placeholder shipped in config.example.yaml.
 	ExampleJwtSigningKey = "CHANGE_ME_generate_a_random_secret"
+
+	// ExampleMcpApiKey is the placeholder mcp.apiKey shipped in
+	// config.example.yaml.
+	ExampleMcpApiKey = "CHANGE_ME_generate_a_random_mcp_api_key"
 )
 
 var defaultConfigPaths = [...]string{
@@ -223,6 +233,15 @@ func validateConfig(config *Config) error {
 
 	if len(config.Clusters) == 0 {
 		return errors.New("No Ganeti clusters have been specified in the configuration file")
+	}
+
+	if config.MCP.Enabled {
+		if config.MCP.ApiKey == "" {
+			return errors.New("MCP is enabled but no API key is set (mcp.apiKey)")
+		}
+		if !config.DevelopmentMode && config.MCP.ApiKey == ExampleMcpApiKey {
+			return errors.New("mcp.apiKey is still the example value; generate a random secret")
+		}
 	}
 
 	return nil

@@ -7,6 +7,7 @@ import (
 	"gnt-cc/config"
 	"gnt-cc/controllers"
 	"gnt-cc/jobs"
+	"gnt-cc/mcp"
 	"gnt-cc/middleware"
 	"gnt-cc/query"
 	"gnt-cc/rapi_client"
@@ -21,6 +22,7 @@ import (
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
+	log "github.com/sirupsen/logrus"
 	swaggerFiles "github.com/swaggo/files"
 	ginSwagger "github.com/swaggo/gin-swagger"
 )
@@ -32,9 +34,15 @@ type router struct {
 	statisticsController controllers.StatisticsController
 	nodeController       controllers.NodeController
 	jobController        controllers.JobController
-	searchController  controllers.SearchController
-	healthController  controllers.HealthController
-	eventController    controllers.EventController
+	searchController     controllers.SearchController
+	healthController     controllers.HealthController
+	eventController      controllers.EventController
+
+	clusterRepository  *repository.ClusterRepository
+	instanceRepository *repository.InstanceRepository
+	nodeRepository     *repository.NodeRepository
+	jobRepository      *repository.JobRepository
+	searchService      *services.SearchService
 }
 
 func New(engine *gin.Engine) *router {
@@ -63,7 +71,12 @@ func New(engine *gin.Engine) *router {
 	searchService := services.SearchService{ResourcesService: &resourcesService}
 
 	r := router{
-		engine: engine,
+		engine:             engine,
+		clusterRepository:  &clusterRepository,
+		instanceRepository: &instanceRepository,
+		nodeRepository:     &nodeRepository,
+		jobRepository:      &jobRepository,
+		searchService:      &searchService,
 	}
 
 	r.clusterController = controllers.ClusterController{}
@@ -125,6 +138,32 @@ func (r *router) SetupAPIRoutes() {
 	authMiddleware := auth.GetMiddleware()
 
 	r.engine.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
+
+	if config.Get().MCP.Enabled {
+		mcpHandler := mcp.NewHandler(mcp.Dependencies{
+			ClusterRepository:  r.clusterRepository,
+			InstanceRepository: r.instanceRepository,
+			NodeRepository:     r.nodeRepository,
+			JobRepository:      r.jobRepository,
+			SearchService:     r.searchService,
+		})
+		// The key check is a per-route handler: gin attaches the chain at
+		// registration time, so a global Use() here would not apply to these
+		// routes.
+		requireKey := func(c *gin.Context) {
+			if !auth.CheckAPIKey(c.Request, config.Get().MCP.ApiKey) {
+				c.Header("WWW-Authenticate", `Bearer realm="gnt-cc"`)
+				c.AbortWithStatus(401)
+				return
+			}
+			c.Next()
+		}
+		wrapped := gin.WrapH(mcpHandler)
+		r.engine.GET("/mcp", requireKey, wrapped)
+		r.engine.POST("/mcp", requireKey, wrapped)
+		r.engine.DELETE("/mcp", requireKey, wrapped)
+		log.Info("MCP server enabled at /mcp (read-only, API key required)")
+	}
 
 	v1 := r.engine.Group("/api/v1")
 	{

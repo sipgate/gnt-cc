@@ -31,6 +31,13 @@ ldapConfig:
   baseDn: "dc=domain,dc=org"
 rapiConfig:
   skipCertificateVerify: false
+# optional MCP server (read-only cluster access for AI agents).
+# disabled by default; requires a random API key when enabled.
+# SECURITY: the API key travels in a request header - serve MCP access
+# over TLS (reverse proxy) or bind to loopback only, never plaintext HTTP.
+mcp:
+  enabled: false
+  apiKey: "CHANGE_ME_generate_a_random_mcp_api_key"
 clusters:
   - name: "test-cluster"
     hostname: "test-cluster.example.com"

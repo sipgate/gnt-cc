@@ -21,16 +21,19 @@ jobs:
       - uses: actions/checkout@v5
 
       - name: Build web
-        run: |
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: |
           cd web
           npm ci
-          npm run test --watchAll=false
+          npm run test
           npm run build
 
-      - name: Set up Go 1.26
+      - name: Set up Go 1.27
         uses: actions/setup-go@v5
         with:
-          go-version: '1.26.10'
+          go-version: '1.27.5'
         id: go
 
       - name: Build

@@ -1,0 +1,755 @@
+basePath: /api/v1
+definitions:
+  controllers.SSEJobEvent:
+    properties:
+      clusterName:
+        type: string
+      endedAt:
+        type: integer
+      id:
+        type: integer
+      receivedAt:
+        type: integer
+      startedAt:
+        type: integer
+      status:
+        type: string
+      summary:
+        type: string
+      type:
+        type: string
+    type: object
+  controllers.bodyTimeoutRequest:
+    properties:
+      timeout:
+        type: integer
+    type: object
+  model.AllClustersResponse:
+    properties:
+      clusters:
+        items:
+          $ref: '#/definitions/model.GntCluster'
+        type: array
+    type: object
+  model.AllInstancesResponse:
+    properties:
+      cluster:
+        type: string
+      instances:
+        items:
+          $ref: '#/definitions/model.GntInstance'
+        type: array
+      numberOfInstances:
+        type: integer
+    type: object
+  model.AllJobsResponse:
+    properties:
+      jobs:
+        items:
+          $ref: '#/definitions/model.GntJob'
+        type: array
+      numberOfJobs:
+        type: integer
+    type: object
+  model.AllNodesResponse:
+    properties:
+      cluster:
+        type: string
+      nodes:
+        items:
+          $ref: '#/definitions/model.GntNode'
+        type: array
+      numberOfNodes:
+        type: integer
+    type: object
+  model.ClusterResource:
+    properties:
+      clusterName:
+        type: string
+      name:
+        type: string
+    type: object
+  model.ErrorResponse:
+    properties:
+      message:
+        type: string
+    type: object
+  model.GntBootSettings:
+    properties:
+      bootType:
+        description: '"direct_kernel", "direct_kernel_uefi", "bios" or "uefi"'
+        type: string
+      directKernelBoot:
+        description: |-
+          true if the instance boots a kernel handed to the hypervisor
+          (boot_type direct_kernel*/ or Ganeti 3 kernel_path set)
+        type: boolean
+      initrdPath:
+        type: string
+      kernelArgs:
+        type: string
+      kernelPath:
+        type: string
+      machineType:
+        description: i440fx or the machine_version, e.g. q35
+        type: string
+      rootPath:
+        type: string
+    type: object
+  model.GntCluster:
+    properties:
+      description:
+        type: string
+      hostname:
+        type: string
+      name:
+        type: string
+      port:
+        type: integer
+    type: object
+  model.GntDisk:
+    properties:
+      capacity:
+        type: integer
+      name:
+        type: string
+      template:
+        type: string
+      uuid:
+        type: string
+    type: object
+  model.GntDiskInfo:
+    properties:
+      diskAio:
+        type: string
+      diskCache:
+        type: string
+      diskDiscard:
+        type: string
+      diskType:
+        type: string
+      diskTypeFriendly:
+        type: string
+    type: object
+  model.GntHypervisorSettings:
+    properties:
+      acpi:
+        type: boolean
+      cpuType:
+        type: string
+      cpuTypeFriendly:
+        type: string
+      migrationCaps:
+        type: string
+      migrationDowntime:
+        type: integer
+      rebootBehavior:
+        type: string
+      securityDomain:
+        type: string
+      securityModel:
+        type: string
+      serialConsole:
+        type: boolean
+      useChroot:
+        type: boolean
+    type: object
+  model.GntInstance:
+    properties:
+      OS:
+        type: string
+      boot:
+        $ref: '#/definitions/model.GntBootSettings'
+      cpuCount:
+        type: integer
+      customHvParamNames:
+        description: hvparam names explicitly overridden on instance level (vs cluster
+          defaults)
+        items:
+          type: string
+        type: array
+      diskInfo:
+        $ref: '#/definitions/model.GntDiskInfo'
+      disks:
+        items:
+          $ref: '#/definitions/model.GntDisk'
+        type: array
+      hypervisor:
+        type: string
+      hypervisorSettings:
+        $ref: '#/definitions/model.GntHypervisorSettings'
+      isKvm:
+        description: |-
+          true if the instance runs under KVM: explicit hypervisor field
+          (Ganeti 4) or inferred from KVM-only hvparams (Ganeti 3)
+        type: boolean
+      isRunning:
+        type: boolean
+      memoryTotal:
+        type: integer
+      name:
+        type: string
+      nicInfo:
+        $ref: '#/definitions/model.GntNicInfo'
+      nics:
+        items:
+          $ref: '#/definitions/model.GntNic'
+        type: array
+      offersVnc:
+        type: boolean
+      primaryNode:
+        type: string
+      secondaryNodes:
+        items:
+          type: string
+        type: array
+      tags:
+        items:
+          type: string
+        type: array
+    type: object
+  model.GntJob:
+    properties:
+      clusterName:
+        type: string
+      endedAt:
+        type: integer
+      id:
+        type: integer
+      log:
+        items:
+          $ref: '#/definitions/model.GntJobLogEntry'
+        type: array
+      receivedAt:
+        type: integer
+      startedAt:
+        type: integer
+      status:
+        type: string
+      summary:
+        type: string
+    type: object
+  model.GntJobLogEntry:
+    properties:
+      message:
+        type: string
+      serial:
+        type: integer
+      startedAt:
+        type: integer
+    type: object
+  model.GntNic:
+    properties:
+      bridge:
+        type: string
+      mac:
+        type: string
+      mode:
+        type: string
+      name:
+        type: string
+      uuid:
+        type: string
+      vlan:
+        type: string
+    type: object
+  model.GntNicInfo:
+    properties:
+      nicType:
+        type: string
+      nicTypeFriendly:
+        type: string
+      vhostNet:
+        type: boolean
+      virtioNetQueues:
+        type: integer
+      vnetHdr:
+        type: boolean
+    type: object
+  model.GntNode:
+    properties:
+      cpuCount:
+        type: integer
+      diskFree:
+        type: integer
+      diskTotal:
+        type: integer
+      groupName:
+        type: string
+      isDrained:
+        type: boolean
+      isMaster:
+        type: boolean
+      isMasterCandidate:
+        type: boolean
+      isMasterCapable:
+        type: boolean
+      isOffline:
+        type: boolean
+      isVmCapable:
+        type: boolean
+      memoryFree:
+        type: integer
+      memoryTotal:
+        type: integer
+      name:
+        type: string
+      primaryInstancesCount:
+        type: integer
+      secondaryInstancesCount:
+        type: integer
+    type: object
+  model.GntNodeWithInstances:
+    properties:
+      cpuCount:
+        type: integer
+      diskFree:
+        type: integer
+      diskTotal:
+        type: integer
+      groupName:
+        type: string
+      isDrained:
+        type: boolean
+      isMaster:
+        type: boolean
+      isMasterCandidate:
+        type: boolean
+      isMasterCapable:
+        type: boolean
+      isOffline:
+        type: boolean
+      isVmCapable:
+        type: boolean
+      memoryFree:
+        type: integer
+      memoryTotal:
+        type: integer
+      name:
+        type: string
+      primaryInstances:
+        items:
+          type: string
+        type: array
+      primaryInstancesCount:
+        type: integer
+      secondaryInstances:
+        items:
+          type: string
+        type: array
+      secondaryInstancesCount:
+        type: integer
+    type: object
+  model.HealthResponse:
+    properties:
+      message:
+        type: string
+    type: object
+  model.InstanceResponse:
+    properties:
+      cluster:
+        type: string
+      instance:
+        $ref: '#/definitions/model.GntInstance'
+    type: object
+  model.JobIDResponse:
+    properties:
+      jobId:
+        type: integer
+    type: object
+  model.JobResponse:
+    properties:
+      job:
+        $ref: '#/definitions/model.GntJob'
+    type: object
+  model.NodeResponse:
+    properties:
+      cluster:
+        type: string
+      node:
+        $ref: '#/definitions/model.GntNodeWithInstances'
+      primaryInstances:
+        items:
+          $ref: '#/definitions/model.GntInstance'
+        type: array
+      secondaryInstances:
+        items:
+          $ref: '#/definitions/model.GntInstance'
+        type: array
+    type: object
+  model.Resource:
+    properties:
+      name:
+        type: string
+    type: object
+  model.SearchResultsResponse:
+    properties:
+      clusters:
+        items:
+          $ref: '#/definitions/model.Resource'
+        type: array
+      instances:
+        items:
+          $ref: '#/definitions/model.ClusterResource'
+        type: array
+      nodes:
+        items:
+          $ref: '#/definitions/model.ClusterResource'
+        type: array
+    type: object
+  model.StatisticsElement:
+    properties:
+      count:
+        type: integer
+      cpuCount:
+        type: integer
+      memoryTotal:
+        type: integer
+    type: object
+  model.StatisticsResponse:
+    properties:
+      instances:
+        $ref: '#/definitions/model.StatisticsElement'
+      master:
+        type: string
+      nodes:
+        $ref: '#/definitions/model.StatisticsElement'
+    type: object
+host: localhost:8080
+info:
+  contact:
+    name: API Support
+    url: https://github.com/sipgate/gnt-cc/issues
+  description: An API wrapper with local/ldap authentication around one or more Ganeti
+    RAPI backends
+  license:
+    name: Apache 2.0
+    url: https://www.apache.org/licenses/LICENSE-2.0.html
+  title: GNT-CC
+  version: "0.0"
+paths:
+  /clusters:
+    get:
+      description: Get all clusters configured in the config file. Sensitive values
+        will be omitted
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.AllClustersResponse'
+      summary: Get all clusters
+  /clusters/{cluster}/instances:
+    get:
+      description: '...'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.AllInstancesResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      summary: Get all instances in a given cluster
+  /clusters/{cluster}/instances/{instance}:
+    get:
+      description: '...'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.InstanceResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      summary: Get an instance in a given cluster
+  /clusters/{cluster}/instances/{instance}/console:
+    get:
+      description: '...'
+      responses:
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      summary: Open a websocket connection to a cluster instance console
+  /clusters/{cluster}/instances/{instance}/failover:
+    post:
+      description: '...'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.JobIDResponse'
+      summary: Failover an instance in a given cluster
+  /clusters/{cluster}/instances/{instance}/migrate:
+    post:
+      description: '...'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.JobIDResponse'
+      summary: Migrate an instance in a given cluster
+  /clusters/{cluster}/instances/{instance}/restart:
+    post:
+      description: '...'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.JobIDResponse'
+      summary: Restart an instance in a given cluster
+  /clusters/{cluster}/instances/{instance}/shutdown:
+    post:
+      consumes:
+      - application/json
+      description: '...'
+      parameters:
+      - description: optional timeout in seconds; 0 kills the instance immediately
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/controllers.bodyTimeoutRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.JobIDResponse'
+      summary: Shutdown an instance in a given cluster
+  /clusters/{cluster}/instances/{instance}/start:
+    post:
+      description: '...'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.JobIDResponse'
+      summary: Start an instance in a given cluster
+  /clusters/{cluster}/job/{job}:
+    get:
+      description: '...'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.JobResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      summary: Get a single job in a given cluster
+  /clusters/{cluster}/jobs:
+    get:
+      description: '...'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.AllJobsResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      summary: Get all jobs in a given cluster
+  /clusters/{cluster}/jobs/many:
+    get:
+      description: '...'
+      parameters:
+      - collectionFormat: csv
+        description: job ids to retrieve
+        in: query
+        items:
+          type: integer
+        name: ids
+        required: true
+        type: array
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.AllJobsResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      summary: Get specific jobs in a given cluster including their logs
+  /clusters/{cluster}/nodes:
+    get:
+      description: '...'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.AllNodesResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      summary: Get all nodes in a given cluster
+  /clusters/{cluster}/nodes/{node}:
+    get:
+      description: '...'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.NodeResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      summary: Get a node in a given cluster
+  /clusters/{cluster}/statistics:
+    get:
+      description: Get statistics for a given cluster
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.StatisticsResponse'
+      summary: Get statistics for a given cluster
+  /events:
+    get:
+      description: |-
+        Streams job queue changes (added/updated/removed) as
+        server-sent events. The backend polls each cluster's
+        RAPI once while at least one client is connected.
+      parameters:
+      - description: comma-separated cluster names
+        in: query
+        name: clusters
+        required: true
+        type: string
+      produces:
+      - text/event-stream
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/controllers.SSEJobEvent'
+      summary: Live job events for the given clusters (SSE)
+  /health:
+    get:
+      description: Returns the health status of the gnt-cc API
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.HealthResponse'
+      summary: Health check endpoint
+  /search:
+    get:
+      description: '...'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.SearchResultsResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      summary: Search in all known resources
+securityDefinitions:
+  ApiKeyAuth:
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

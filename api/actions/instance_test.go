@@ -19,30 +19,30 @@ var rapiActions = []string{
 
 func TestInstanceMethodReturnsError_WhenRAPIReturnsError(t *testing.T) {
 	client := mocking.NewRAPIClient()
-	client.On("Post", "testClusterName", mock.Anything, nil).
+	client.On("Post", "testClusterName", mock.Anything, mock.Anything).
 		Return(rapi_client.Response{}, errors.New("expected error"))
-	client.On("Put", "testClusterName", mock.Anything, nil).
+	client.On("Put", "testClusterName", mock.Anything, mock.Anything).
 		Return(rapi_client.Response{}, errors.New("expected error"))
 
 	actions := actions.InstanceActions{RAPIClient: client}
 
 	for _, rapiAction := range rapiActions {
-		_, err := actions.PerformSimpleInstanceAction("testClusterName", "testInstanceName", rapiAction)
+		_, err := actions.PerformSimpleInstanceAction("testClusterName", "testInstanceName", rapiAction, nil)
 		assert.EqualError(t, err, "expected error")
 	}
 }
 
 func TestRAPIEndpointIsCalled_WhenInvokingInstanceMethod(t *testing.T) {
 	client := mocking.NewRAPIClient()
-	client.On("Put", "testClusterName", "/2/instances/testInstanceName/startup", nil).
+	client.On("Put", "testClusterName", "/2/instances/testInstanceName/startup", mock.Anything).
 		Once().Return(rapi_client.Response{
 		Body: "423458",
 	}, nil)
-	client.On("Post", "testClusterName", "/2/instances/testInstanceName/reboot", nil).
+	client.On("Post", "testClusterName", "/2/instances/testInstanceName/reboot", mock.Anything).
 		Once().Return(rapi_client.Response{
 		Body: "423458",
 	}, nil)
-	client.On("Put", "testClusterName", "/2/instances/testInstanceName/shutdown", nil).
+	client.On("Put", "testClusterName", "/2/instances/testInstanceName/shutdown", mock.Anything).
 		Once().Return(rapi_client.Response{
 		Body: "423458",
 	}, nil)
@@ -50,8 +50,23 @@ func TestRAPIEndpointIsCalled_WhenInvokingInstanceMethod(t *testing.T) {
 	actions := actions.InstanceActions{RAPIClient: client}
 
 	for _, rapiAction := range rapiActions {
-		jobId, err := actions.PerformSimpleInstanceAction("testClusterName", "testInstanceName", rapiAction)
+		jobId, err := actions.PerformSimpleInstanceAction("testClusterName", "testInstanceName", rapiAction, nil)
 		assert.Nil(t, err)
 		assert.Equal(t, jobId, 423458)
 	}
+}
+
+func TestShutdownTimeoutIsPassedToRAPI(t *testing.T) {
+	client := mocking.NewRAPIClient()
+	timeout := 0
+	client.On("Put", "testClusterName", "/2/instances/testInstanceName/shutdown", map[string]int{"timeout": timeout}).
+		Once().Return(rapi_client.Response{Body: "42"}, nil)
+
+	instanceActions := actions.InstanceActions{RAPIClient: client}
+
+	jobId, err := instanceActions.PerformSimpleInstanceAction("testClusterName", "testInstanceName", "shutdown", map[string]int{"timeout": timeout})
+
+	assert.Nil(t, err)
+	assert.Equal(t, 42, jobId)
+	client.AssertExpectations(t)
 }

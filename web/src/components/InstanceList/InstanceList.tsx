@@ -93,7 +93,7 @@ function InstanceList({ instances }: Props): ReactElement {
 
   const filteredInstances = useMemo(
     () => filterInstances(instances, filter),
-    [instances, filter]
+    [instances, filter],
   );
 
   return (

@@ -83,7 +83,7 @@ function JobList({ jobs }: Props): ReactElement {
         ),
       },
     ],
-    [trackJob]
+    [trackJob],
   );
 
   return (

@@ -3,7 +3,7 @@ bind: 127.0.0.1
 port: 8000
 developmentMode: true
 logLevel: warning
-jwtSigningKey: "weNFEWFWKJEnfWknfewlkjenfFE"
+jwtSigningKey: "CHANGE_ME_generate_a_random_secret"
 jwtExpire: "2000m"
 authenticationMethod: "builtin"
 publicUrl: "https://gnt-cc.example.com"
@@ -16,6 +16,16 @@ ldapConfig:
   host: "some.server"
   port: 389
   skipCertificateVerify: false
+  # attempt StartTLS upgrade on plain connections. Defaults to true (plain
+  # connection, matching older gnt-cc versions); set to false to upgrade
+  # with StartTLS if your server supports it (recommended).
+  skipTLS: true
+  # use LDAPS (port 636) instead of plain + StartTLS
+  useSSL: false
+  # optional service account for the user/group searches; without it the
+  # searches run anonymously
+  bindDn: ""
+  bindPassword: ""
   userFilter: "(&(objectClass=posixAccount)(uid=%s))"
   groupFilter: "(&(objectClass=posixGroup)(cn=someGroupName)(memberUid=%s))"
   baseDn: "dc=domain,dc=org"

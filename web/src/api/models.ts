@@ -17,10 +17,46 @@ export type GntNic = {
 export type GntNicInfo = {
   nicType: string;
   nicTypeFriendly: string;
+  vhostNet: boolean;
+  vnetHdr: boolean;
+  virtioNetQueues: number;
+};
+
+export type GntDiskInfo = {
+  diskType: string;
+  diskTypeFriendly: string;
+  diskAio: string;
+  diskCache: string;
+  diskDiscard: string;
+};
+
+export type GntBootSettings = {
+  bootType: string;
+  machineType: string;
+  directKernelBoot: boolean;
+  kernelPath?: string;
+  initrdPath?: string;
+  kernelArgs?: string;
+  rootPath?: string;
+};
+
+export type GntHypervisorSettings = {
+  acpi: boolean;
+  cpuType?: string;
+  cpuTypeFriendly?: string;
+  rebootBehavior?: string;
+  serialConsole: boolean;
+  useChroot: boolean;
+  securityModel?: string;
+  securityDomain?: string;
+  migrationCaps?: string;
+  migrationDowntime: number;
 };
 
 export type GntInstance = {
   name: string;
+  hypervisor: string;
+  isKvm: boolean;
   primaryNode: string;
   secondaryNodes: string[];
   cpuCount: number;
@@ -30,6 +66,10 @@ export type GntInstance = {
   disks: GntDisk[];
   nics: GntNic[];
   nicInfo: GntNicInfo;
+  diskInfo: GntDiskInfo;
+  boot: GntBootSettings;
+  hypervisorSettings: GntHypervisorSettings;
+  customHvParamNames: string[];
   tags: string[];
   OS: string;
 };
@@ -48,7 +88,7 @@ export type GntNode = {
   isMasterCapable: boolean;
   isDrained: boolean;
   isOffline: boolean;
-  isVMCapable: boolean;
+  isVmCapable: boolean;
   groupName: string;
 };
 

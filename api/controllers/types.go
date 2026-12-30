@@ -19,7 +19,7 @@ type (
 	}
 
 	instanceActions interface {
-		PerformSimpleInstanceAction(clusterName string, instanceName string, rapiAction string) (int, error)
+		PerformSimpleInstanceAction(clusterName string, instanceName string, rapiAction string, body interface{}) (int, error)
 	}
 
 	searchService interface {

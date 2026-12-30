@@ -29,7 +29,7 @@ function StatusBadge({
           [styles.failure]: status === BadgeStatus.FAILURE,
           [styles.primary]: status === BadgeStatus.PRIMARY,
         },
-        className
+        className,
       )}
     >
       {children}

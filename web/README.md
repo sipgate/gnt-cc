@@ -6,7 +6,7 @@ This is the frontend to gnt-cc.
 
 ### Development
 
-The application will be available at [http://localhost:3000](http://localhost:3000).
+The application will be available at [http://localhost:5173](http://localhost:5173).
 
 ```shell
 # Install dependencies

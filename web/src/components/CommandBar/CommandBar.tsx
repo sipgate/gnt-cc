@@ -35,7 +35,7 @@ function useSearchResults(): [
     results: SearchResultsResponse;
     isLoading: boolean;
   },
-  (query: string) => void
+  (query: string) => void,
 ] {
   const [query, setQuery] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -43,7 +43,7 @@ function useSearchResults(): [
 
   async function loadResults(
     query: string,
-    abortController: AbortController
+    abortController: AbortController,
   ): Promise<SearchResultsResponse> {
     const response = await fetch(buildApiUrl(`search?query=${query}`), {
       signal: abortController.signal,
@@ -91,7 +91,7 @@ export default function (): ReactElement | null {
   const [{ query, results, isLoading }, setQuery] = useSearchResults();
 
   useEffect(() => {
-    let timeout: NodeJS.Timeout;
+    let timeout: number;
 
     if (!isVisible) {
       timeout = setTimeout(() => {
@@ -224,7 +224,7 @@ export default function (): ReactElement | null {
 }
 
 export function isModKey(
-  event: KeyboardEvent | MouseEvent | React.KeyboardEvent
+  event: KeyboardEvent | MouseEvent | React.KeyboardEvent,
 ) {
   return event.metaKey || event.ctrlKey;
 }

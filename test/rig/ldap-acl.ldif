@@ -1,0 +1,16 @@
+# ACL set for the LDAP test rig (osixia/openldap v2 image).
+# This REPLACES the image's default rule chain wholesale. The defaults
+# whitelist a fixed attribute list for user-bound searches that does not
+# include memberUid, so the group filter (&(objectClass=posixGroup)
+# ...(memberUid=...)) matches nothing for a bound user. This minimal set
+# covers everything the rig needs:
+#   {0} anonymous bind auth + self write + admin manage on userPassword
+#   {1} the data admin account itself
+#   {2} authenticated users read everything, admin manages, rest denied
+# Applied by: make test-ldap-up (as cn=admin,cn=config)
+dn: olcDatabase={1}mdb,cn=config
+changetype: modify
+replace: olcAccess
+olcAccess: {0}to attrs=userPassword by self write by anonymous auth by dn.exact="cn=admin,dc=domain,dc=org" manage by * none
+olcAccess: {1}to dn.base="cn=admin,dc=domain,dc=org" by dn.exact="cn=admin,dc=domain,dc=org" manage by * none
+olcAccess: {2}to * by dn.exact="cn=admin,dc=domain,dc=org" manage by users read by * none

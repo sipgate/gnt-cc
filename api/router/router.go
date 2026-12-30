@@ -6,18 +6,19 @@ import (
 	"gnt-cc/auth"
 	"gnt-cc/config"
 	"gnt-cc/controllers"
+	"gnt-cc/jobs"
 	"gnt-cc/middleware"
 	"gnt-cc/query"
 	"gnt-cc/rapi_client"
 	"gnt-cc/repository"
 	"gnt-cc/services"
 	"html/template"
+	"io/fs"
 	"net"
 	"net/http"
 	"strings"
 	"time"
 
-	rice "github.com/GeertJohan/go.rice"
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	swaggerFiles "github.com/swaggo/files"
@@ -31,8 +32,9 @@ type router struct {
 	statisticsController controllers.StatisticsController
 	nodeController       controllers.NodeController
 	jobController        controllers.JobController
-	searchController     controllers.SearchController
-	healthController     controllers.HealthController
+	searchController  controllers.SearchController
+	healthController  controllers.HealthController
+	eventController    controllers.EventController
 }
 
 func New(engine *gin.Engine) *router {
@@ -56,6 +58,7 @@ func New(engine *gin.Engine) *router {
 	groupRepository := repository.GroupRepository{RAPIClient: rapiClient}
 	nodeRepository := repository.NodeRepository{RAPIClient: rapiClient, GroupRepository: groupRepository}
 	jobRepository := repository.JobRepository{RAPIClient: rapiClient}
+	eventHub := jobs.NewHub(jobs.NewRAPIAdapter(rapiClient), 2*time.Second)
 	resourcesService := services.ResourcesService{ClusterRepository: &clusterRepository, InstanceRepository: &instanceRepository, NodeRepository: &nodeRepository}
 	searchService := services.SearchService{ResourcesService: &resourcesService}
 
@@ -83,6 +86,7 @@ func New(engine *gin.Engine) *router {
 		SearchService: &searchService,
 	}
 	r.healthController = controllers.HealthController{}
+	r.eventController = controllers.EventController{Hub: eventHub}
 
 	return &r
 }
@@ -101,16 +105,16 @@ func createHTTPTransport(skipCertificateVerify bool) *http.Transport {
 	}
 }
 
-func (r *router) InitTemplates(box *rice.Box) {
+func (r *router) InitTemplates(dist fs.FS) {
 	var err error
-	var tmpl string
 	var message *template.Template
 
-	if tmpl, err = box.String("index.html"); err != nil {
+	tmpl, err := fs.ReadFile(dist, "index.html")
+	if err != nil {
 		panic(err)
 	}
 
-	if message, err = template.New("index.html").Parse(tmpl); err != nil {
+	if message, err = template.New("index.html").Parse(string(tmpl)); err != nil {
 		panic(err)
 	}
 
@@ -141,6 +145,7 @@ func (r *router) SetupAPIRoutes() {
 		})
 
 		authenticated.GET("/clusters", r.clusterController.GetAll)
+		authenticated.GET("/events", r.eventController.Subscribe)
 	}
 
 	authenticated.GET("/search", r.searchController.Search)

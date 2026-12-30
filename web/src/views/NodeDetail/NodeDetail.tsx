@@ -20,7 +20,7 @@ const NodeDetail = (): ReactElement => {
   const { pathname } = useLocation();
 
   const [apiProps] = useApi<NodeResponse>(
-    `clusters/${clusterName}/nodes/${nodeName}`
+    `clusters/${clusterName}/nodes/${nodeName}`,
   );
 
   return (

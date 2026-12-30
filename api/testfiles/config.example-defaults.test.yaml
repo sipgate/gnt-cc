@@ -1,0 +1,15 @@
+jwtSigningKey: "CHANGE_ME_generate_a_random_secret"
+authenticationMethod: "builtin"
+publicUrl: "https://gnt-cc.example.com"
+developmentMode: false
+users:
+  - username: "admin"
+    password: "admin"
+clusters:
+  - name: "test"
+    hostname: "test-cluster.example.com"
+    port: 5080
+    description: "Ganeti Test Cluster"
+    username: "test"
+    password: "supersecret"
+    ssl: True

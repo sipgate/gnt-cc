@@ -5,11 +5,19 @@ import {
   faEyeSlash,
 } from "@fortawesome/free-solid-svg-icons";
 import classNames from "classnames";
-import React, { ReactElement, useContext, useEffect, useState } from "react";
+import React, {
+  ReactElement,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { Link } from "react-router-dom";
 import { buildApiUrl } from "../../api";
 import { GntJob, GntJobWithLog } from "../../api/models";
 import JobWatchContext from "../../contexts/JobWatchContext";
+import { JobEvent, JobEventsContext } from "../../providers/JobEventsProvider";
 import Dropdown, { Alignment } from "../Dropdown/Dropdown";
 import Icon from "../Icon/Icon";
 import JobSummary from "../JobSummary/JobSummary";
@@ -49,7 +57,7 @@ function JobWatcher(): ReactElement | null {
 
   useEffect(() => {
     async function processResponse(
-      response: Response
+      response: Response,
     ): Promise<JobResponse | string> {
       if (response.status !== 200) {
         const body = await response.text();
@@ -69,9 +77,9 @@ function JobWatcher(): ReactElement | null {
         requests.push(
           fetch(
             buildApiUrl(
-              `clusters/${clusterName}/jobs/many?ids=${ids.join(",")}`
-            )
-          )
+              `clusters/${clusterName}/jobs/many?ids=${ids.join(",")}`,
+            ),
+          ),
         );
       });
 
@@ -91,19 +99,53 @@ function JobWatcher(): ReactElement | null {
       }
     }
 
-    function checkForUpdates() {
-      if (trackedJobs.length > 0) {
-        loadAllJobs();
-      }
+    if (trackedJobs.length > 0) {
+      loadAllJobs();
     }
+  }, [trackedJobs, untrackJob]);
 
-    const interval = setInterval(checkForUpdates, 2000);
-    checkForUpdates();
+  // live updates: the backend watches the job queues and pushes changes,
+  // so no polling interval is needed here
+  const handleJobEvent = useCallback(
+    (event: JobEvent) => {
+      // updater stays pure; untracking is a context side effect
+      if (event.status === "error" || event.status === "success") {
+        untrackJob({ clusterName: event.clusterName, id: event.id });
+      }
+      setJobs((jobs) => {
+        const known = jobs.some(
+          (job) => job.clusterName === event.clusterName && job.id === event.id,
+        );
+        if (!known) {
+          return jobs;
+        }
+        return jobs.map((job) =>
+          job.clusterName === event.clusterName && job.id === event.id
+            ? { ...job, status: event.status }
+            : job,
+        );
+      });
+    },
+    [untrackJob],
+  );
 
+  // one subscription per cluster that has tracked jobs; the provider
+  // shares a single EventSource per cluster across all subscribers
+  const trackedClusters = useMemo(
+    () => [...new Set(trackedJobs.map((job) => job.clusterName))],
+    [trackedJobs],
+  );
+
+  const { subscribe } = useContext(JobEventsContext);
+
+  useEffect(() => {
+    const unsubscribes = trackedClusters.map((cluster) =>
+      subscribe(cluster, handleJobEvent),
+    );
     return () => {
-      clearInterval(interval);
+      unsubscribes.forEach((unsubscribe) => unsubscribe());
     };
-  }, [trackedJobs]);
+  }, [trackedClusters, handleJobEvent, subscribe]);
 
   if (jobs.length === 0) {
     return null;

@@ -18,7 +18,7 @@ export interface LoginResult {
 }
 
 const performLogin = async (
-  credentials: LoginCredentials
+  credentials: LoginCredentials,
 ): Promise<Error | undefined> => {
   const response = await fetch(buildApiUrl("login"), {
     method: "POST",

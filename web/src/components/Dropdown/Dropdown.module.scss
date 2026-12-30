@@ -1,4 +1,4 @@
-@import "../../styles/mixins";
+@use "../../styles/mixins" as *;
 
 $spacing-outer: 1.5rem;
 $spacing-inner: 0.5rem;
@@ -97,6 +97,20 @@ $size: 40px;
 
     .triangle {
       right: $spacing-outer;
+    }
+  }
+
+  // Button-like toggle: matches the look of Button (2px radius, interaction
+  // background, uppercase) so a dropdown reads as one of the action buttons
+  &.buttonStyle {
+    .current.buttonToggle {
+      border-radius: 2px;
+      border: 0;
+      background: var(--color-interaction-background);
+      color: var(--color-emphasis-high);
+      text-transform: uppercase;
+      font-size: 0.85rem;
+      min-width: auto;
     }
   }
 }

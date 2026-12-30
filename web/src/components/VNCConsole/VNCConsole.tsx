@@ -3,7 +3,7 @@ import RFB, {
   CredentialsRequiredCallback,
   DisconnectCallback,
   SecurityFailureCallback,
-} from "@novnc/novnc/core/rfb.js";
+} from "@novnc/novnc";
 import React, { ReactElement, useEffect, useRef, useState } from "react";
 import VNCCtrlAltDelConfirmModal from "../VNCCtrlAltDelConfirmModal/VNCCtrlAltDelConfirmModal";
 import Button from "../Button/Button";
@@ -48,7 +48,7 @@ const toVNCCredentials = ({
 const createRFB = (
   element: HTMLElement,
   url: string,
-  credentials: Credentials
+  credentials: Credentials,
 ): RFB => {
   return new RFB(element, url, {
     wsProtocols: ["binary"],
@@ -62,7 +62,7 @@ const VNCConsole = ({ url, instanceName }: Props): ReactElement => {
   const vncContainer = useRef<HTMLDivElement>(null);
 
   const [connectionState, setConnectionState] = useState(
-    ConnectionState.DISCONNECTED
+    ConnectionState.DISCONNECTED,
   );
   const [connectionError, setConnectionError] = useState<string | null>(null);
   const [credentials, setCredentials] = useState<Credentials>(emptyCredentials);

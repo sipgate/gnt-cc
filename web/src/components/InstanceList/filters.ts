@@ -2,7 +2,7 @@ import { GntInstance } from "../../api/models";
 
 export const filterInstances = (
   instances: GntInstance[],
-  filter: string
+  filter: string,
 ): GntInstance[] => {
   if (filter === "") {
     return instances;

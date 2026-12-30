@@ -105,8 +105,13 @@ func TestInstanceRepoGetFuncReturnsSuccessfulResult_OnValidResponse(t *testing.T
 		MemoryTotal:    128,
 		Nics:           []model.GntNic{},
 		Disks:          []model.GntDisk{},
-		Tags:           []string{"tag1"},
-		OS:             "noop",
+		Boot: model.GntBootSettings{
+			BootType:    "bios",
+			MachineType: "i440fx",
+		},
+		CustomHvParamNames: []string{},
+		Tags:               []string{"tag1"},
+		OS:                 "noop",
 	}, result.Instance)
 }
 

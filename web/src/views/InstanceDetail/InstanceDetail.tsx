@@ -17,6 +17,10 @@ import StatusBadge, {
   BadgeStatus,
 } from "../../components/StatusBadge/StatusBadge";
 import { useClusterName } from "../../helpers/hooks";
+import {
+  useJobEvents,
+  useVisibleReload,
+} from "../../providers/JobEventsProvider";
 import { prettyPrintMiB } from "../../helpers/numbers";
 import styles from "./InstanceDetail.module.scss";
 
@@ -70,13 +74,37 @@ function EnabledBadge({ enabled }: { enabled: boolean }) {
   );
 }
 
+// Ganeti job summaries look like INSTANCE_STARTUP(homer) or
+// INSTANCE_MIGRATE(vm.example.com); returns the instance name the job
+// touches, or null for non-instance summaries.
+export function jobSummaryTarget(summary: string): string | null {
+  const matches = summary.match(/[A-Z_]+\((.*)\)/);
+  return matches ? matches[1] : null;
+}
+
 const InstanceDetail = (): ReactElement => {
   const { instanceName } = useParams<{ instanceName: string }>();
   const clusterName = useClusterName();
 
-  const [apiProps] = useApi<InstanceResponse>(
+  const [apiProps, reload] = useApi<InstanceResponse>(
     `clusters/${clusterName}/instances/${instanceName}`,
   );
+
+  // hot reload: a job whose summary touches this instance (start,
+  // shutdown, migrate, ... — from any user) means the shown data is
+  // stale. Ganeti puts the instance name in the summary's parentheses;
+  // match it exactly so homer does not react to homero's jobs.
+  const shortName = (instanceName ?? "").split(".")[0];
+  const touchesThisInstance = (summary: string): boolean => {
+    const target = jobSummaryTarget(summary);
+    return target === instanceName || target === shortName;
+  };
+  useJobEvents(clusterName, (event) => {
+    if (touchesThisInstance(event.summary)) {
+      reload();
+    }
+  });
+  useVisibleReload(reload);
 
   return (
     <ContentWrapper>

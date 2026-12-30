@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 export enum HttpMethod {
   Get = "GET",
@@ -94,6 +94,11 @@ export const useApi = <TData>(
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // execute is memoized on the request config, so performRequest must
+  // not read the data state through its (stale) closure. The ref tells
+  // refetches apart from the initial load.
+  const hasDataRef = useRef(false);
+
   const performRequest = async (
     configOverride?: RequestConfigOverride,
   ): Promise<TData | string> => {
@@ -103,7 +108,12 @@ export const useApi = <TData>(
     };
 
     setError(null);
-    setIsLoading(true);
+
+    // only the initial load shows the loading indicator; refetches
+    // (live updates, visibility reload, manual refresh) keep the
+    // previous data mounted while the request runs, so pages patch
+    // in place instead of flashing a spinner
+    setIsLoading(!hasDataRef.current);
 
     const response = await fetch(
       buildApiUrl(request.slug),
@@ -112,22 +122,28 @@ export const useApi = <TData>(
 
     if (response.status === 401) {
       // TODO: try to refresh token
-      setIsLoading(false);
+      setIsLoading(!hasDataRef.current);
 
       return response.statusText;
     }
 
     if (!response.ok) {
+      // on a failed refetch the previously loaded data stays
+      // mounted; only surface the error when there is nothing to show
+      if (hasDataRef.current) {
+        return response.statusText;
+      }
       setError(response.statusText);
       setIsLoading(false);
 
       return response.statusText;
     }
 
-    const data = (await response.json()) as TData;
-    setData(data);
+    const fetched = (await response.json()) as TData;
+    hasDataRef.current = true;
+    setData(fetched);
     setIsLoading(false);
-    return data;
+    return fetched;
   };
 
   useEffect(() => {

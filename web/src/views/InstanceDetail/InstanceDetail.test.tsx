@@ -4,9 +4,23 @@ import { setupServer } from "msw/node";
 import React from "react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { GntInstance } from "../../api/models";
+import JobEventsProvider from "../../providers/JobEventsProvider";
 import InstanceDetail from "./InstanceDetail";
 
 const server = setupServer();
+
+// jsdom has no EventSource implementation; the live-update
+// subscription is not under test here, so a stub suffices.
+class EventSourceStub {
+  url: string;
+  constructor(url: string) {
+    this.url = url;
+  }
+  addEventListener() {}
+  removeEventListener() {}
+  close() {}
+}
+Object.assign(globalThis, { EventSource: EventSourceStub });
 
 beforeAll(() => server.listen());
 beforeEach(() => server.resetHandlers());
@@ -92,14 +106,16 @@ function renderWithInstance(instance: GntInstance) {
   );
 
   return render(
-    <MemoryRouter initialEntries={["/testCluster/instances/testInstance"]}>
-      <Routes>
-        <Route
-          path="/:clusterName/instances/:instanceName"
-          element={<InstanceDetail />}
-        />
-      </Routes>
-    </MemoryRouter>,
+    <JobEventsProvider>
+      <MemoryRouter initialEntries={["/testCluster/instances/testInstance"]}>
+        <Routes>
+          <Route
+            path="/:clusterName/instances/:instanceName"
+            element={<InstanceDetail />}
+          />
+        </Routes>
+      </MemoryRouter>
+    </JobEventsProvider>,
   );
 }
 

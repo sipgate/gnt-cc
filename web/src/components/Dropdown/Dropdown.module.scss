@@ -99,4 +99,18 @@ $size: 40px;
       right: $spacing-outer;
     }
   }
+
+  // Button-like toggle: matches the look of Button (2px radius, interaction
+  // background, uppercase) so a dropdown reads as one of the action buttons
+  &.buttonStyle {
+    .current.buttonToggle {
+      border-radius: 2px;
+      border: 0;
+      background: var(--color-interaction-background);
+      color: var(--color-emphasis-high);
+      text-transform: uppercase;
+      font-size: 0.85rem;
+      min-width: auto;
+    }
+  }
 }

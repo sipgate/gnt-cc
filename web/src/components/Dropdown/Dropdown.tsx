@@ -19,12 +19,18 @@ type Props = {
   label?: string;
   icon?: IconDefinition;
   align?: Alignment;
+  className?: string;
+  // render the toggle in the same look as Button (sharp corners, uppercase,
+  // interaction background) so it reads as one of the action buttons
+  buttonStyle?: boolean;
 };
 
 function Dropdown({
   label,
   icon,
   align = Alignment.LEFT,
+  className,
+  buttonStyle,
   children,
 }: PropsWithChildren<Props>): ReactElement {
   const [expanded, setExpanded] = useState(false);
@@ -43,10 +49,12 @@ function Dropdown({
   return (
     <div
       className={classNames(
+        className,
         styles.root,
         {
           [styles.expanded]: expanded,
           [styles.hasLabel]: !!label,
+          [styles.buttonStyle]: !!buttonStyle,
         },
         styles[align],
       )}
@@ -55,7 +63,11 @@ function Dropdown({
         toggle();
       }}
     >
-      <div className={styles.current}>
+      <div
+        className={classNames(styles.current, {
+          [styles.buttonToggle]: !!buttonStyle,
+        })}
+      >
         {icon && <Icon icon={icon} />}
         {label && <span className={styles.label}>{label}</span>}
       </div>

@@ -1,4 +1,4 @@
-@import "../../styles/mixins";
+@use "../../styles/mixins" as *;
 
 $spacing-outer: 1.5rem;
 $spacing-inner: 0.5rem;

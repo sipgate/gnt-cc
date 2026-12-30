@@ -3,3 +3,27 @@
   gap: 1rem;
   margin-top: 2rem;
 }
+
+.description {
+  color: var(--color-emphasis-medium);
+  margin-top: 1rem;
+}
+
+.timeoutDetails {
+  margin-top: 1rem;
+  font-size: 0.9rem;
+
+  summary {
+    cursor: pointer;
+    color: var(--color-emphasis-medium);
+    user-select: none;
+  }
+
+  .timeoutToggle {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0.75rem 0;
+    cursor: pointer;
+  }
+}

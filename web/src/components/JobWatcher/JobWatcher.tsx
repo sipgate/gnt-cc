@@ -49,7 +49,7 @@ function JobWatcher(): ReactElement | null {
 
   useEffect(() => {
     async function processResponse(
-      response: Response
+      response: Response,
     ): Promise<JobResponse | string> {
       if (response.status !== 200) {
         const body = await response.text();
@@ -69,9 +69,9 @@ function JobWatcher(): ReactElement | null {
         requests.push(
           fetch(
             buildApiUrl(
-              `clusters/${clusterName}/jobs/many?ids=${ids.join(",")}`
-            )
-          )
+              `clusters/${clusterName}/jobs/many?ids=${ids.join(",")}`,
+            ),
+          ),
         );
       });
 

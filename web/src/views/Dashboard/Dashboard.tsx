@@ -29,7 +29,7 @@ function Dashboard(): ReactElement {
   const clusterName = useClusterName();
 
   const [apiProps] = useApi<StatisticsResponse>(
-    `clusters/${clusterName}/statistics`
+    `clusters/${clusterName}/statistics`,
   );
 
   return (

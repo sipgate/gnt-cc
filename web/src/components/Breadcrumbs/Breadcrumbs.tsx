@@ -18,7 +18,7 @@ const Breadcrumbs = (): ReactElement => {
     crumbElements.push(
       <Link to={link} key={i} className={styles.crumb}>
         {crumbs[i]}
-      </Link>
+      </Link>,
     );
 
     if (i < crumbs.length - 1) {
@@ -27,7 +27,7 @@ const Breadcrumbs = (): ReactElement => {
           key={`chevron-${i}`}
           className={styles.chevron}
           icon={faChevronRight}
-        />
+        />,
       );
     }
   }

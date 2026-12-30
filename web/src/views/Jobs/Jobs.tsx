@@ -15,7 +15,7 @@ interface JobResponse {
 const Jobs = (): ReactElement => {
   const clusterName = useClusterName();
   const [apiProps, reload] = useApi<JobResponse>(
-    `clusters/${clusterName}/jobs`
+    `clusters/${clusterName}/jobs`,
   );
 
   return (

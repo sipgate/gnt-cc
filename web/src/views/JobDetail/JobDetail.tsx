@@ -18,7 +18,7 @@ export default function JobDetail(): ReactElement {
   const clusterName = useClusterName();
   const { jobID } = useParams<{ jobID: string }>();
   const [{ data, isLoading, error }] = useApi<JobResponse>(
-    `clusters/${clusterName}/jobs/${jobID}`
+    `clusters/${clusterName}/jobs/${jobID}`,
   );
 
   if (isLoading) {

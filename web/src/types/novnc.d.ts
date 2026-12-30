@@ -19,15 +19,15 @@ declare module "@novnc/novnc" {
 
   export type DisconnectCallback = (ev: RFBEvent<{ clean: boolean }>) => void;
   export type CredentialsRequiredCallback = (
-    ev: RFBEvent<{ types: string[] }>
+    ev: RFBEvent<{ types: string[] }>,
   ) => void;
   export type SecurityFailureCallback = (
-    ev: RFBEvent<{ status: number; reason: string }>
+    ev: RFBEvent<{ status: number; reason: string }>,
   ) => void;
   export type ClipboardCallback = (ev: RFBEvent<{ text: string }>) => void;
   export type DesktopNameCallback = (ev: RFBEvent<{ name: string }>) => void;
   export type CapabilitiesCallback = (
-    ev: RFBEvent<{ capabilities: RFBCapabilities }>
+    ev: RFBEvent<{ capabilities: RFBCapabilities }>,
   ) => void;
 
   export default class RFB {
@@ -69,11 +69,11 @@ declare module "@novnc/novnc" {
     addEventListener(event: "disconnect", cb: DisconnectCallback): void;
     addEventListener(
       event: "credentialsrequired",
-      cb: CredentialsRequiredCallback
+      cb: CredentialsRequiredCallback,
     ): void;
     addEventListener(
       event: "securityfailure",
-      cb: SecurityFailureCallback
+      cb: SecurityFailureCallback,
     ): void;
     addEventListener(event: "clipboard", cb: ClipboardCallback): void;
     addEventListener(event: "bell", cb: () => void): void;
@@ -84,11 +84,11 @@ declare module "@novnc/novnc" {
     removeEventListener(event: "disconnect", cb: DisconnectCallback): void;
     removeEventListener(
       event: "credentialsrequired",
-      cb: CredentialsRequiredCallback
+      cb: CredentialsRequiredCallback,
     ): void;
     removeEventListener(
       event: "securityfailure",
-      cb: SecurityFailureCallback
+      cb: SecurityFailureCallback,
     ): void;
     removeEventListener(event: "clipboard", cb: ClipboardCallback): void;
     removeEventListener(event: "bell", cb: () => void): void;

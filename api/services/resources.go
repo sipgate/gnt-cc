@@ -79,13 +79,22 @@ func sortResourcesAlphabeticallyInPlace(resources []model.ClusterResource) {
 	})
 }
 
+// collectTimeout bounds how long a single cluster may contribute to a
+// CollectAll run. One unresponsive cluster must not stall the whole
+// fan-out: it is skipped and logged, the remaining clusters still answer.
+const collectTimeout = 3 * time.Second
+
 func (s *ResourcesService) asyncCollectFromCluster(ctx context.Context, clusterName string, c chan clusterResources, wg *sync.WaitGroup) {
 	defer wg.Done()
+
+	ctx, cancel := context.WithTimeout(ctx, collectTimeout)
+	defer cancel()
 
 	results, err := s.collectFromCluster(ctx, clusterName)
 
 	if err != nil {
-		log.Error(err)
+		log.WithFields(log.Fields{"cluster": clusterName, "error": err}).
+			Warn("skipping cluster in resource collection")
 	} else {
 		c <- results
 	}
@@ -95,13 +104,13 @@ func (s *ResourcesService) collectFromCluster(ctx context.Context, clusterName s
 	instances, durationInstances, err := collectResourcesFromCluster(ctx, clusterName, s.InstanceRepository.GetAllNames)
 
 	if err != nil {
-		return clusterResources{}, fmt.Errorf("cannot collect instances from cluster %s: %e", clusterName, err)
+		return clusterResources{}, fmt.Errorf("cannot collect instances from cluster %s: %w", clusterName, err)
 	}
 
 	nodes, durationNodes, err := collectResourcesFromCluster(ctx, clusterName, s.NodeRepository.GetAllNames)
 
 	if err != nil {
-		return clusterResources{}, fmt.Errorf("cannot collect nodes from cluster %s: %e", clusterName, err)
+		return clusterResources{}, fmt.Errorf("cannot collect nodes from cluster %s: %w", clusterName, err)
 	}
 
 	log.Debugf("collected resources from cluster %s: Instances %s, Nodes: %s", clusterName, durationInstances, durationNodes)

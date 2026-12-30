@@ -22,6 +22,7 @@ type SearchResultsResponse = {
 };
 
 const QUERY_EXPIRY_TIME = 5 * 60 * 1000;
+const SEARCH_DEBOUNCE_TIME = 250;
 
 const initialState = {
   clusters: [],
@@ -34,11 +35,13 @@ function useSearchResults(): [
     query: string;
     results: SearchResultsResponse;
     isLoading: boolean;
+    hasError: boolean;
   },
   (query: string) => void,
 ] {
   const [query, setQuery] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [hasError, setHasError] = useState(false);
   const [results, setResults] = useState<SearchResultsResponse>(initialState);
 
   async function loadResults(
@@ -49,27 +52,42 @@ function useSearchResults(): [
       signal: abortController.signal,
     });
 
+    if (!response.ok) {
+      throw new Error(`search failed (${response.status})`);
+    }
+
     return response.json();
   }
 
   useEffect(() => {
-    const abortController = new AbortController();
+    if (query.length === 0) {
+      setResults(initialState);
+      setHasError(false);
+      return;
+    }
 
-    if (query.length > 0) {
+    const abortController = new AbortController();
+    // debounce: typing shouldn't fan out a search per keystroke
+    const timeout = setTimeout(() => {
       setIsLoading(true);
+      setHasError(false);
       loadResults(query, abortController)
         .then((data) => {
           setResults(data);
           setIsLoading(false);
         })
-        .catch(() => {
+        .catch((e) => {
+          // a newer query aborted this request - not an error
+          if (e instanceof DOMException && e.name === "AbortError") {
+            return;
+          }
+          setHasError(true);
           setIsLoading(false);
         });
-    } else {
-      setResults(initialState);
-    }
+    }, SEARCH_DEBOUNCE_TIME);
 
     return () => {
+      clearTimeout(timeout);
       abortController.abort();
     };
   }, [query]);
@@ -79,6 +97,7 @@ function useSearchResults(): [
       query,
       results,
       isLoading,
+      hasError,
     },
     setQuery,
   ];
@@ -88,7 +107,8 @@ export default function (): ReactElement | null {
   const { isVisible, setVisible } = useContext(SearchBarContext);
   const [selectionIndex, setSelectionIndex] = useState(0);
 
-  const [{ query, results, isLoading }, setQuery] = useSearchResults();
+  const [{ query, results, isLoading, hasError }, setQuery] =
+    useSearchResults();
 
   useEffect(() => {
     let timeout: number;
@@ -176,6 +196,18 @@ export default function (): ReactElement | null {
       <SearchInput value={query} isLoading={isLoading} onChange={setQuery} />
 
       <div className={styles.resultsWrapper}>
+        {isLoading && <p className={styles.status}>Searching clusters…</p>}
+        {hasError && !isLoading && (
+          <p className={styles.status}>
+            Search failed — some clusters may be unreachable. Please retry.
+          </p>
+        )}
+        {!isLoading &&
+          !hasError &&
+          results.instances.length === 0 &&
+          results.clusters.length === 0 &&
+          results.nodes.length === 0 &&
+          query.length > 0 && <p className={styles.status}>No results found</p>}
         {instances.length > 0 && (
           <SearchResults headline="Instances">
             {instances.map((result, i) => (

@@ -15,6 +15,12 @@
     overflow-y: auto;
   }
 
+  .status {
+    margin: 0;
+    padding: 0.75rem 1rem;
+    color: var(--color-emphasis-low);
+  }
+
   .footer {
     border-radius: 0 0 0.5rem 0.5rem;
     padding: 0.5rem 1rem;

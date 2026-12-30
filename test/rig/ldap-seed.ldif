@@ -1,0 +1,43 @@
+# Seed for the LDAP auth integration tests (api/auth/ldap_integration_test.go).
+# Load into a fresh osixia/openldap container:
+#   make test-ldap-up
+# Users: opsuser/opspass (member of gntadmins), otheruser/otherpass (no group).
+# The ACL grants read to authenticated users; anonymous search is denied,
+# which is why the test config uses BindDN.
+dn: ou=People,dc=domain,dc=org
+objectClass: organizationalUnit
+ou: People
+
+dn: ou=Groups,dc=domain,dc=org
+objectClass: organizationalUnit
+ou: Groups
+
+dn: uid=opsuser,ou=People,dc=domain,dc=org
+objectClass: posixAccount
+objectClass: inetOrgPerson
+cn: opsuser
+sn: opsuser
+uid: opsuser
+uidNumber: 10001
+gidNumber: 10001
+homeDirectory: /home/opsuser
+userPassword: opspass
+
+dn: uid=otheruser,ou=People,dc=domain,dc=org
+objectClass: posixAccount
+objectClass: inetOrgPerson
+cn: otheruser
+sn: otheruser
+uid: otheruser
+uidNumber: 10002
+gidNumber: 10002
+homeDirectory: /home/otheruser
+userPassword: otherpass
+
+dn: cn=gntadmins,ou=Groups,dc=domain,dc=org
+objectClass: groupOfNames
+objectClass: posixGroup
+cn: gntadmins
+gidNumber: 20001
+memberUid: opsuser
+member: uid=opsuser,ou=People,dc=domain,dc=org

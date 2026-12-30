@@ -1,0 +1,27 @@
+# Config for the local test rig (see AGENTS.md / Makefile targets).
+# All values are throwaway; never copy this to a real deployment.
+bind: 0.0.0.0
+port: 8000
+developmentMode: false
+logLevel: warning
+jwtSigningKey: "baseline-test-key"
+jwtExpire: "2000m"
+authenticationMethod: "builtin"
+# Must match the origin the browser uses, or the CORS middleware rejects
+# requests. The rig's nginx TLS proxy serves https://gntcc-proxy:8443.
+publicUrl: "https://gntcc-proxy:8443"
+users:
+  - username: "admin"
+    password: "baseline-admin"
+rapiConfig:
+  # the vcluster RAPI serves a self-signed certificate
+  skipCertificateVerify: true
+clusters:
+  - name: "test-cluster"
+    # container name of the ganeti-vcluster container on the same network
+    hostname: "gnt-vcluster"
+    port: 5080
+    description: "Ganeti Test Cluster"
+    username: "gnt-cc"
+    password: "gnt-cc"
+    ssl: true

@@ -1,0 +1,17 @@
+---
+jwtSigningKey: "test"
+authenticationMethod: "builtin"
+publicUrl: "https://gnt-cc.example.com"
+users:
+  - username: "admin"
+    password: "test"
+clusters:
+  - name: "test"
+    hostname: "test-cluster.example.com"
+    port: 5080
+    username: "test"
+    password: "supersecret"
+    ssl: true
+mcp:
+  enabled: true
+  apiKey: "CHANGE_ME_generate_a_random_mcp_api_key"

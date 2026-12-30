@@ -100,3 +100,27 @@ func TestParsingConfigKeepsPlainLDAPDefaultForLegacyConfigs(t *testing.T) {
 	// preserve the pre-StartTLS plain-connection behavior.
 	assert.True(t, config.Get().LDAPConfig.SkipTLS)
 }
+
+func TestParsingConfigPanicsWhenMcpEnabledWithoutApiKey(t *testing.T) {
+	assert.PanicsWithError(t, "MCP is enabled but no API key is set (mcp.apiKey)", func() {
+		config.Parse("../testfiles/config.mcp-no-key.test.yaml")
+	})
+}
+
+func TestParsingConfigPanicsWithExampleMcpApiKeyOutsideDevelopmentMode(t *testing.T) {
+	assert.PanicsWithError(t, "mcp.apiKey is still the example value; generate a random secret", func() {
+		config.Parse("../testfiles/config.mcp-example-key.test.yaml")
+	})
+}
+
+func TestParsingConfigAcceptsMcpSection(t *testing.T) {
+	config.Parse("../testfiles/config.mcp.test.yaml")
+	assert.True(t, config.Get().MCP.Enabled)
+	assert.Equal(t, "mcp-test-key", config.Get().MCP.ApiKey)
+}
+
+func TestParsingConfigDefaultsMcpToDisabled(t *testing.T) {
+	config.Parse("../testfiles/config.default.test.yaml")
+	assert.False(t, config.Get().MCP.Enabled)
+	assert.Equal(t, "", config.Get().MCP.ApiKey)
+}

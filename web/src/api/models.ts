@@ -48,7 +48,7 @@ export type GntNode = {
   isMasterCapable: boolean;
   isDrained: boolean;
   isOffline: boolean;
-  isVMCapable: boolean;
+  isVmCapable: boolean;
   groupName: string;
 };
 

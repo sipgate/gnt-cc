@@ -20,7 +20,11 @@ const Jobs = (): ReactElement => {
 
   return (
     <ContentWrapper>
-      <Button label="Refresh" icon={faRedoAlt} onClick={reload}></Button>
+      <Button
+        label="Refresh"
+        icon={faRedoAlt}
+        onClick={() => reload()}
+      ></Button>
       <ApiDataRenderer
         {...apiProps}
         render={({ jobs }) => <JobList jobs={jobs} />}

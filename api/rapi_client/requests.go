@@ -48,12 +48,7 @@ func (client rapiClient) GetWithBody(ctx context.Context, clusterName string, sl
 		return Response{}, fmt.Errorf("cluster not found: %s", clusterName)
 	}
 
-	request, err := http.NewRequestWithContext(
-		ctx,
-		http.MethodGet,
-		clusterURL+slug,
-		bytes.NewReader(body),
-	)
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, clusterURL+slug, bytes.NewBuffer(body))
 	if err != nil {
 		return Response{}, err
 	}
@@ -71,29 +66,75 @@ func (client rapiClient) GetWithBody(ctx context.Context, clusterName string, sl
 	return parseRAPIResponse(httpResponse)
 }
 
+// pollingCtxKey marks a request as originating from the background job
+// poller. Poller requests run on a 2s ticker per cluster, so a down
+// Ganeti master would flood warning-level logs; the poller handles its
+// failures separately (state-change logging in jobs.Poller).
+type pollingCtxKeyType struct{}
+
+var pollingCtxKey pollingCtxKeyType
+
+// PollingContext returns a context that marks RAPI requests made
+// through it as poller-originated. Their failures are logged at debug
+// level here; the poller logs its own state transitions.
+func PollingContext(ctx context.Context) context.Context {
+	return context.WithValue(ctx, pollingCtxKey, struct{}{})
+}
+
 // do executes the request and logs it at debug level in the same shape
 // as gin's request log (timestamp | status | duration | cluster |
 // method slug), so logLevel: debug makes every outgoing RAPI call
 // visible next to the requests that triggered it.
+// Transport errors and non-2xx statuses of user-initiated requests
+// are promoted to warning: a broken Ganeti master then surfaces once
+// per triggering request, not on the poller's ticker.
 func (client rapiClient) do(clusterName, method, slug string, request *http.Request) (*http.Response, error) {
 	start := time.Now()
 	httpResponse, err := client.http.Do(request)
-	duration := time.Since(start).Round(time.Millisecond)
+	duration := time.Since(start)
 
 	status := 0
 	if err == nil {
 		status = httpResponse.StatusCode
 	}
 
-	log.WithFields(log.Fields{
+	fields := log.Fields{
 		"status":   status,
-		"duration": duration,
+		"duration": formatDuration(duration),
 		"cluster":  clusterName,
 		"method":   method,
 		"slug":     slug,
-	}).Debug("RAPI request")
+	}
+	log.WithFields(fields).Debug("RAPI request")
+
+	if request.Context().Value(pollingCtxKey) != nil {
+		return httpResponse, err
+	}
+
+	if err != nil {
+		delete(fields, "duration")
+		fields["error"] = err
+		log.WithFields(fields).Warn("RAPI request failed")
+	} else if isBackendProblem(status) {
+		log.WithFields(fields).Warn("RAPI returned error status")
+	}
 
 	return httpResponse, err
+}
+
+// formatDuration renders a duration with two decimal places in
+// milliseconds, matching the precision of gin's request log.
+func formatDuration(d time.Duration) string {
+	return fmt.Sprintf("%.2fms", float64(d.Microseconds())/1000)
+}
+
+// isBackendProblem reports whether a non-2xx RAPI status indicates a
+// problem on the Ganeti side. 404 is excluded: repositories treat it as
+// a legitimate "not found" result (e.g. InstanceRepository.Get returns
+// Found:false). 401/403 mean the configured RAPI credentials are wrong
+// or lack permissions; 5xx is a backend failure.
+func isBackendProblem(status int) bool {
+	return status == 401 || status == 403 || status >= 500
 }
 
 func (client rapiClient) Post(clusterName string, slug string, body interface{}) (Response, error) {

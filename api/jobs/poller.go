@@ -63,6 +63,10 @@ type Poller struct {
 	trackedJobs  map[int]string // job ID -> last seen status
 	needsDetails map[int]bool
 	waiters      map[int]struct{}
+	// failing tracks whether the last poll attempt errored, so a
+	// persistently down cluster logs one warning on state change
+	// (failure start, recovery) instead of one per 2s tick
+	failing      bool
 	pollInterval time.Duration
 	notify       func(Event)
 }
@@ -86,6 +90,8 @@ func (p *Poller) Acquire() {
 	defer p.mu.Unlock()
 	p.refCount++
 	if p.cancel == nil {
+		log.WithFields(log.Fields{"cluster": p.cluster}).Info("polling started")
+		p.failing = false
 		p.knownIDs = nil
 		p.trackedJobs = make(map[int]string)
 		// waiters entries belong to the old generation; without the
@@ -113,6 +119,7 @@ func (p *Poller) Release() {
 	if p.refCount == 0 && p.cancel != nil {
 		p.cancel()
 		p.cancel = nil
+		log.WithFields(log.Fields{"cluster": p.cluster}).Info("polling stopped")
 	}
 }
 
@@ -139,11 +146,13 @@ func (p *Poller) pollOnce(ctx context.Context) {
 	ids, err := FetchJobList(ctx, p.client, p.cluster)
 	if err != nil {
 		if ctx.Err() == nil {
+			p.markFailing(err)
 			log.WithFields(log.Fields{"cluster": p.cluster, "error": err}).
 				Debug("job list poll failed")
 		}
 		return
 	}
+	p.markRecovered()
 
 	p.mu.Lock()
 	previous := p.knownIDs
@@ -297,6 +306,29 @@ func (p *Poller) startWaiter(ctx context.Context, jobID int) {
 			}
 		}
 	}()
+}
+
+// markFailing records a poll failure. The first failure after a run of
+// successes emits a warning; subsequent failures stay silent (they are
+// still visible at debug level). markRecovered clears the state and
+// logs the recovery once.
+func (p *Poller) markFailing(err error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if !p.failing {
+		p.failing = true
+		log.WithFields(log.Fields{"cluster": p.cluster, "error": err}).
+			Warn("job queue polling failing")
+	}
+}
+
+func (p *Poller) markRecovered() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.failing {
+		p.failing = false
+		log.WithFields(log.Fields{"cluster": p.cluster}).Info("job queue polling recovered")
+	}
 }
 
 func (p *Poller) fetchJobInfos(ctx context.Context, ids []int) ([]JobInfo, error) {

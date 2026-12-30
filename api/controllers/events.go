@@ -64,6 +64,8 @@ func (controller *EventController) Subscribe(c *gin.Context) {
 	ch := controller.Hub.Subscribe(clusters)
 	defer controller.Hub.Unsubscribe(ch)
 
+	log.WithFields(log.Fields{"clusters": clusters}).Debug("SSE client subscribed")
+
 	c.Writer.Header().Set("Content-Type", "text/event-stream")
 	c.Writer.Header().Set("Cache-Control", "no-cache")
 	c.Writer.Header().Set("Connection", "keep-alive")

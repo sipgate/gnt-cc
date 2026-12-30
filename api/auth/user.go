@@ -73,7 +73,8 @@ func validateLdapUser(userID string, password string) bool {
 
 	conn, err := dialLDAP(cfg)
 	if err != nil {
-		log.Errorf("Error connecting to LDAP server: %+v", err)
+		// backend-availability problem, not a bug in gnt-cc
+		log.WithFields(log.Fields{"backend": "ldap", "error": err}).Warn("error connecting to LDAP server")
 		return false
 	}
 	defer conn.Close()
@@ -81,14 +82,14 @@ func validateLdapUser(userID string, password string) bool {
 
 	if cfg.BindDN != "" {
 		if err := conn.Bind(cfg.BindDN, cfg.BindPassword); err != nil {
-			log.Errorf("Error binding service account: %+v", err)
+			log.WithFields(log.Fields{"backend": "ldap", "error": err}).Warn("error binding LDAP service account")
 			return false
 		}
 	}
 
 	dn, err := searchUserDN(conn, cfg, username)
 	if err != nil {
-		log.Errorf("Error searching for user '%s': %+v", userID, err)
+		log.WithFields(log.Fields{"backend": "ldap", "user": userID, "error": err}).Warn("error searching for user")
 		return false
 	}
 
@@ -98,13 +99,13 @@ func validateLdapUser(userID string, password string) bool {
 		return false
 	}
 	if err := conn.Bind(dn, password); err != nil {
-		log.Warningf("Authentication failed for user '%s'", userID)
+		log.WithFields(log.Fields{"backend": "ldap", "user": userID}).Warn("authentication failed")
 		return false
 	}
 
 	groups, err := searchGroupsOfUser(conn, cfg, username)
 	if err != nil {
-		log.Errorf("Error getting groups for user '%s': %+v", userID, err)
+		log.WithFields(log.Fields{"backend": "ldap", "user": userID, "error": err}).Warn("error getting groups for user")
 		return false
 	}
 
@@ -113,7 +114,7 @@ func validateLdapUser(userID string, password string) bool {
 		return true
 	}
 
-	log.Warningf("User '%s' does not belong to LDAP groups matching the search filter", userID)
+	log.WithFields(log.Fields{"backend": "ldap", "user": userID}).Warn("user is not in any allowed LDAP group")
 	return false
 }
 

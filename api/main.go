@@ -59,8 +59,29 @@ func main() {
 	}
 
 	bindInfo := config.Get().Bind + ":" + strconv.Itoa(config.Get().Port)
-	log.Infof("Starting HTTP server on %s", bindInfo)
+	log.WithFields(startupSummary()).Info("starting gnt-cc")
 	if err := http.ListenAndServe(bindInfo, engine); err != nil {
 		log.Fatal(err)
+	}
+}
+
+// startupSummary collects the non-secret parts of the effective config,
+// so the log shows what this instance actually runs with. Credentials
+// never appear in it.
+func startupSummary() log.Fields {
+	c := config.Get()
+	clusterNames := make([]string, 0, len(c.Clusters))
+	for _, cluster := range c.Clusters {
+		clusterNames = append(clusterNames, cluster.Name)
+	}
+	return log.Fields{
+		"bind":            c.Bind + ":" + strconv.Itoa(c.Port),
+		"authMethod":      c.AuthenticationMethod,
+		"clusters":        clusterNames,
+		"developmentMode": c.DevelopmentMode,
+		"ldapHost":        c.LDAPConfig.Host,
+		"mcp":             c.MCP.Enabled,
+		"publicUrl":       c.PublicUrl,
+		"rapiTLSVerify":   !c.RapiConfig.SkipCertificateVerify,
 	}
 }

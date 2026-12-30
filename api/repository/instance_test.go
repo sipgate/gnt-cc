@@ -2,6 +2,7 @@ package repository_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"gnt-cc/mocking"
 	"gnt-cc/model"
@@ -114,6 +115,49 @@ func TestInstanceRepoGetFuncReturnsSuccessfulResult_OnValidResponse(t *testing.T
 		Tags:               []string{"tag1"},
 		OS:                 "noop",
 	}, result.Instance)
+}
+
+func TestInstanceRepoGetFuncSetsConsoleUsesTLS_FromVncTLSHvParam(t *testing.T) {
+	newResponse := func(vncTLS bool) string {
+		body, err := json.Marshal(map[string]interface{}{
+			"name":           "burns",
+			"pnode":          "node1",
+			"oper_state":     true,
+			"network_port":   11000,
+			"hypervisor":     "kvm",
+			"beparams":       map[string]interface{}{},
+			"snodes":         []string{},
+			"disk_template":  "plain",
+			"custom_hvparams": map[string]interface{}{},
+			"hvparams": map[string]interface{}{
+				"vnc_bind_address": ":",
+				"vnc_tls":          vncTLS,
+			},
+		})
+		assert.NoError(t, err)
+		return string(body)
+	}
+
+	for _, tc := range []struct {
+		name    string
+		vncTLS  bool
+		wantTLS bool
+	}{
+		{name: "vnc_tls disabled", vncTLS: false, wantTLS: false},
+		{name: "vnc_tls enabled", vncTLS: true, wantTLS: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			client := mocking.NewRAPIClient()
+			client.On("Get", mock.Anything, mock.Anything).
+				Once().Return(rapi_client.Response{Status: 200, Body: newResponse(tc.vncTLS)}, nil)
+			repo := repository.InstanceRepository{RAPIClient: client}
+			result, err := repo.Get(context.Background(), "test", "burns")
+
+			assert.NoError(t, err)
+			assert.True(t, result.Found)
+			assert.Equal(t, tc.wantTLS, result.ConsoleUsesTLS)
+		})
+	}
 }
 
 func TestInstanceRepoGetAllFuncCorrectlyReturnsInstances_WhenAValidRAPIResponseWasReceived(t *testing.T) {

@@ -69,8 +69,9 @@ func (repo *InstanceRepository) Get(ctx context.Context, clusterName string, ins
 	}
 
 	return model.InstanceResult{
-		Found:       true,
-		NetworkPort: parsedInstance.NetworkPort,
+		Found:          true,
+		NetworkPort:    parsedInstance.NetworkPort,
+		ConsoleUsesTLS: hv.VncTLS,
 		Instance: model.GntInstance{
 			Name:           parsedInstance.Name,
 			Hypervisor:     parsedInstance.Hypervisor,

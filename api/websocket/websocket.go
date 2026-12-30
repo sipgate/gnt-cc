@@ -1,9 +1,12 @@
 package websocket
 
 import (
+	"crypto/tls"
 	"net"
 	"net/http"
 	"strconv"
+
+	"gnt-cc/config"
 
 	"github.com/gorilla/websocket"
 	log "github.com/sirupsen/logrus"
@@ -26,7 +29,26 @@ func checkAndLogMessage(msgType int) {
 	log.Debugf("Websocket: received message type '%s'", typeStr)
 }
 
-func PassThrough(w http.ResponseWriter, r *http.Request, host string, port int) error {
+// dialBackend connects to the instance console on its primary node. When the
+// instance's VNC endpoint has TLS enabled (Ganeti hvparam vnc_tls), the
+// connection is TLS; the certificate verification setting mirrors the
+// cluster-wide rapiConfig.skipCertificateVerify, since both certs are issued
+// by the same cluster CA.
+//
+// Clusters enabling vnc_x509_verify require a client certificate from the
+// connecting peer, which gnt-cc does not present; the TLS handshake fails
+// immediately for those instances. That is surfaced as a "console target
+// unreachable" log entry rather than a silent hang.
+func dialBackend(useTLS, skipCertificateVerify bool, addr string) (net.Conn, error) {
+	if !useTLS {
+		return net.Dial("tcp", addr)
+	}
+	return tls.Dial("tcp", addr, &tls.Config{
+		InsecureSkipVerify: skipCertificateVerify,
+	})
+}
+
+func PassThrough(w http.ResponseWriter, r *http.Request, host string, port int, useTLS bool) error {
 	log.Debug("Upgrading connection to websocket")
 
 	var upgrader = websocket.Upgrader{
@@ -50,7 +72,7 @@ func PassThrough(w http.ResponseWriter, r *http.Request, host string, port int) 
 		return err
 	}
 
-	remoteSrv, err := net.Dial("tcp", host+":"+strconv.Itoa(port))
+	remoteSrv, err := dialBackend(useTLS, config.Get().RapiConfig.SkipCertificateVerify, host+":"+strconv.Itoa(port))
 	if err != nil {
 		// backend problem: node unreachable or console port closed
 		log.WithFields(log.Fields{"node": host, "port": port}).

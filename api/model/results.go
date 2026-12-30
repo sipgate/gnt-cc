@@ -1,9 +1,10 @@
 package model
 
 type InstanceResult struct {
-	Found       bool
-	NetworkPort int
-	Instance    GntInstance
+	Found          bool
+	NetworkPort    int
+	ConsoleUsesTLS bool
+	Instance       GntInstance
 }
 
 type NodeResult struct {

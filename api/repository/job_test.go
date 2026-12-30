@@ -170,3 +170,23 @@ func TestJobRepoGetFuncReturnsSuccessfulResult_OnValidResponses(t *testing.T) {
 		})
 	}
 }
+
+func TestJobRepoGetHandlesEmptyOplog(t *testing.T) {
+	for name, oplog := range map[string]string{
+		"empty oplog":    `"oplog":[]`,
+		"empty first op": `"oplog":[[]]`,
+	} {
+		client := mocking.NewRAPIClient()
+		client.On("Get", "test", "/2/jobs/1").
+			Once().
+			Return(rapi_client.Response{Status: 200, Body: `{"id":1,"status":"success","summary":["x"],"received_ts":[100],"start_ts":[101],"end_ts":[102],` + oplog + `}`}, nil)
+		repo := repository.JobRepository{RAPIClient: client}
+		result, err := repo.Get("test", "1")
+
+		assert.NoError(t, err, name)
+		assert.True(t, result.Found, name)
+		assert.NotNil(t, *result.Job.Log, name)
+		assert.Empty(t, *result.Job.Log, name)
+		client.AssertExpectations(t)
+	}
+}

@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"gnt-cc/middleware"
 	"gnt-cc/model"
 	"net/http"
 
@@ -21,14 +22,14 @@ type StatisticsController struct {
 func (controller *StatisticsController) Get(c *gin.Context) {
 	clusterName := c.Param("cluster")
 
-	instances, err := controller.InstanceRepository.GetAll(clusterName)
+	instances, err := controller.InstanceRepository.GetAll(middleware.RAPIContext(c), clusterName)
 
 	if err != nil {
 		abortWithInternalServerError(c, err)
 		return
 	}
 
-	nodes, err := controller.NodeRepository.GetAll(clusterName)
+	nodes, err := controller.NodeRepository.GetAll(middleware.RAPIContext(c), clusterName)
 
 	if err != nil {
 		abortWithInternalServerError(c, err)

@@ -25,12 +25,18 @@ func (f gntFormatter) Format(entry *log.Entry) ([]byte, error) {
 	b.WriteString(strings.ToUpper(entry.Level.String()))
 	b.WriteString(" | ")
 
-	// RAPI request entries mirror gin's request log layout
-	// (status | duration | client | method slug) for readability
+	// RAPI request entries use the same column order as the [GIN]
+	// access log (status | duration | request | client | method
+	// target), where "client" is the remote cluster. request is "-"
+	// for poller-originated calls that belong to no request.
 	if entry.Message == "RAPI request" {
 		data := entry.Data
-		fmt.Fprintf(&b, "%v | %v | %v | %v %v",
-			data["status"], data["duration"], data["cluster"], data["method"], data["slug"])
+		id := data["request"]
+		if id == nil {
+			id = "-"
+		}
+		fmt.Fprintf(&b, "%v | %v | request=%v | %v | %v %v",
+			data["status"], data["duration"], id, data["cluster"], data["method"], data["slug"])
 		b.WriteByte('\n')
 		return []byte(b.String()), nil
 	}

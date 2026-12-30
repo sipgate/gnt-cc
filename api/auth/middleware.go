@@ -2,6 +2,7 @@ package auth
 
 import (
 	"gnt-cc/config"
+	"gnt-cc/middleware"
 	"net/http"
 	"time"
 
@@ -47,10 +48,29 @@ func GetMiddleware() (ginJWTMiddleware *jwt.GinJWTMiddleware) {
 			password := loginVals.Password
 
 			if validateUser(userID, password) {
+				// LoginHandler never sets JWT_PAYLOAD, so the access
+				// log cannot read the identity from claims for this
+				// request; hand it over directly
+				c.Set("login-username", userID)
+				log.WithFields(log.Fields{
+					"user":    userID,
+					"ip":      c.ClientIP(),
+					"auth":    config.Get().AuthenticationMethod,
+					"request": middleware.RequestIDFrom(c),
+				}).Info("login successful")
 				return &User{
 					Username: userID,
 				}, nil
 			}
+			// the Unauthorized handler skips /login (it fires for every
+			// failed login attempt), so log the failure here instead;
+			// backend-specific detail already comes from user.go
+			log.WithFields(log.Fields{
+				"user":    userID,
+				"ip":      c.ClientIP(),
+				"auth":    config.Get().AuthenticationMethod,
+				"request": middleware.RequestIDFrom(c),
+			}).Warn("login failed")
 			return nil, jwt.ErrFailedAuthentication
 		},
 		Authorizator: func(data interface{}, c *gin.Context) bool {
@@ -62,6 +82,17 @@ func GetMiddleware() (ginJWTMiddleware *jwt.GinJWTMiddleware) {
 			return false
 		},
 		Unauthorized: func(c *gin.Context, code int, message string) {
+			// bad or expired token on an authenticated route; the gin
+			// access log shows the request, this names the reason.
+			// Failed logins are skipped: auth failure is already
+			// warned about with the username in user.go.
+			if c.Request.URL.Path != "/api/v1/login" {
+				log.WithFields(log.Fields{
+					"ip":      c.ClientIP(),
+					"request": middleware.RequestIDFrom(c),
+					"route":   c.Request.Method + " " + c.Request.URL.Path,
+				}).Warn("unauthorized request")
+			}
 			c.JSON(code, gin.H{
 				"code":    code,
 				"message": message,

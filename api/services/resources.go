@@ -1,6 +1,7 @@
 package services
 
 import (
+	"context"
 	"fmt"
 	"gnt-cc/model"
 	"sort"
@@ -22,7 +23,7 @@ type clusterResources struct {
 	clusterName string
 }
 
-func (s *ResourcesService) CollectAll() CollectResults {
+func (s *ResourcesService) CollectAll(ctx context.Context) CollectResults {
 	clusterNames := s.ClusterRepository.GetAllNames()
 	channel := make(chan clusterResources)
 	var wg sync.WaitGroup
@@ -35,7 +36,7 @@ func (s *ResourcesService) CollectAll() CollectResults {
 
 	for _, cluster := range clusterNames {
 		wg.Add(1)
-		go s.asyncCollectFromCluster(cluster, channel, &wg)
+		go s.asyncCollectFromCluster(ctx, cluster, channel, &wg)
 
 		results.Clusters = append(results.Clusters, model.Resource{
 			Name: cluster,
@@ -78,10 +79,10 @@ func sortResourcesAlphabeticallyInPlace(resources []model.ClusterResource) {
 	})
 }
 
-func (s *ResourcesService) asyncCollectFromCluster(clusterName string, c chan clusterResources, wg *sync.WaitGroup) {
+func (s *ResourcesService) asyncCollectFromCluster(ctx context.Context, clusterName string, c chan clusterResources, wg *sync.WaitGroup) {
 	defer wg.Done()
 
-	results, err := s.collectFromCluster(clusterName)
+	results, err := s.collectFromCluster(ctx, clusterName)
 
 	if err != nil {
 		log.Error(err)
@@ -90,14 +91,14 @@ func (s *ResourcesService) asyncCollectFromCluster(clusterName string, c chan cl
 	}
 }
 
-func (s *ResourcesService) collectFromCluster(clusterName string) (clusterResources, error) {
-	instances, durationInstances, err := collectResourcesFromCluster(clusterName, s.InstanceRepository.GetAllNames)
+func (s *ResourcesService) collectFromCluster(ctx context.Context, clusterName string) (clusterResources, error) {
+	instances, durationInstances, err := collectResourcesFromCluster(ctx, clusterName, s.InstanceRepository.GetAllNames)
 
 	if err != nil {
 		return clusterResources{}, fmt.Errorf("cannot collect instances from cluster %s: %e", clusterName, err)
 	}
 
-	nodes, durationNodes, err := collectResourcesFromCluster(clusterName, s.NodeRepository.GetAllNames)
+	nodes, durationNodes, err := collectResourcesFromCluster(ctx, clusterName, s.NodeRepository.GetAllNames)
 
 	if err != nil {
 		return clusterResources{}, fmt.Errorf("cannot collect nodes from cluster %s: %e", clusterName, err)
@@ -113,10 +114,10 @@ func (s *ResourcesService) collectFromCluster(clusterName string) (clusterResour
 
 }
 
-func collectResourcesFromCluster(clusterName string, method func(string) ([]string, error)) ([]string, time.Duration, error) {
+func collectResourcesFromCluster(ctx context.Context, clusterName string, method func(context.Context, string) ([]string, error)) ([]string, time.Duration, error) {
 	t1 := time.Now()
 
-	names, err := method(clusterName)
+	names, err := method(ctx, clusterName)
 
 	if err != nil {
 		return []string{}, time.Since(t1), err

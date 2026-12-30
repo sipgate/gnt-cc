@@ -1,6 +1,10 @@
 package services
 
-import "gnt-cc/model"
+import (
+	"context"
+
+	"gnt-cc/model"
+)
 
 type (
 	clusterRepository interface {
@@ -8,11 +12,11 @@ type (
 	}
 
 	instanceRepository interface {
-		GetAllNames(clusterName string) ([]string, error)
+		GetAllNames(ctx context.Context, clusterName string) ([]string, error)
 	}
 
 	nodeRepository interface {
-		GetAllNames(clusterName string) ([]string, error)
+		GetAllNames(ctx context.Context, clusterName string) ([]string, error)
 	}
 
 	CollectResults struct {
@@ -22,6 +26,6 @@ type (
 	}
 
 	resourcesService interface {
-		CollectAll() CollectResults
+		CollectAll(ctx context.Context) CollectResults
 	}
 )

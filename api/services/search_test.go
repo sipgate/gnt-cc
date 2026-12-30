@@ -1,6 +1,7 @@
 package services_test
 
 import (
+	"context"
 	"github.com/stretchr/testify/assert"
 	"gnt-cc/mocking"
 	"gnt-cc/model"
@@ -11,7 +12,7 @@ import (
 type resourcesServiceMock struct {
 }
 
-func (*resourcesServiceMock) CollectAll() services.CollectResults {
+func (*resourcesServiceMock) CollectAll(ctx context.Context) services.CollectResults {
 	return services.CollectResults{
 		Nodes: []model.ClusterResource{
 			{
@@ -144,7 +145,7 @@ func TestSearchService_Search(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			searchService := services.SearchService{ResourcesService: &resourcesServiceMock{}}
-			assert.Equalf(t, tt.want, searchService.Search(tt.query), "Search(%v)", tt.query)
+			assert.Equalf(t, tt.want, searchService.Search(context.Background(), tt.query), "Search(%v)", tt.query)
 		})
 	}
 }
@@ -268,7 +269,7 @@ func TestResourcesService_CollectAll(t *testing.T) {
 				InstanceRepository: instanceRepository,
 				NodeRepository:     nodeRepository,
 			}
-			assert.Equalf(t, tt.want, s.CollectAll(), "CollectAll()")
+			assert.Equalf(t, tt.want, s.CollectAll(context.Background()), "CollectAll()")
 		})
 	}
 }

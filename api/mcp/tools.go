@@ -61,7 +61,7 @@ func registerSearchTool(server *mcp.Server, deps Dependencies) {
 		Name:        "search",
 		Description: "Search clusters, nodes and instances by a case-insensitive name fragment. Returns up to 5 matches per category.",
 	}, func(ctx context.Context, req *mcp.CallToolRequest, args searchArgs) (*mcp.CallToolResult, any, error) {
-		results := deps.SearchService.Search(args.Query)
+		results := deps.SearchService.Search(ctx, args.Query)
 		return textResult(results), nil, nil
 	})
 }

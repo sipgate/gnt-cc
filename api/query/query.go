@@ -1,6 +1,7 @@
 package query
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -39,12 +40,12 @@ type (
 	}
 )
 
-func (p *Performer) Perform(client rapi_client.Client, config RequestConfig) ([]Resource, error) {
+func (p *Performer) Perform(ctx context.Context, client rapi_client.Client, config RequestConfig) ([]Resource, error) {
 	if err := validateRequestConfig(config); err != nil {
 		return nil, err
 	}
 
-	httpResponse, err := client.Get(
+	httpResponse, err := client.Get(ctx,
 		config.ClusterName,
 		buildQuerySlug(config),
 	)

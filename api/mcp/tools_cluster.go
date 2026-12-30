@@ -35,12 +35,12 @@ func registerClusterTools(server *mcp.Server, deps Dependencies) {
 			return errorResult(notFoundError{message: "cluster '" + args.Cluster + "' not found"}), nil, nil
 		}
 
-		nodes, err := deps.NodeRepository.GetAll(args.Cluster)
+		nodes, err := deps.NodeRepository.GetAll(ctx, args.Cluster)
 		if err != nil {
 			return errorResult(err), nil, nil
 		}
 
-		instances, err := deps.InstanceRepository.GetAll(args.Cluster)
+		instances, err := deps.InstanceRepository.GetAll(ctx, args.Cluster)
 		if err != nil {
 			return errorResult(err), nil, nil
 		}

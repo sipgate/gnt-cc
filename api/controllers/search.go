@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"github.com/gin-gonic/gin"
+	"gnt-cc/middleware"
 )
 
 type SearchController struct {
@@ -29,7 +30,7 @@ func (controller *SearchController) Search(c *gin.Context) {
 		return
 	}
 
-	results := controller.SearchService.Search(query)
+	results := controller.SearchService.Search(middleware.RAPIContext(c), query)
 
 	c.JSON(200, results)
 }

@@ -1,6 +1,7 @@
 package services
 
 import (
+	"context"
 	"gnt-cc/model"
 	"strings"
 )
@@ -11,8 +12,8 @@ type SearchService struct {
 
 const RESULTS_LIMIT = 5
 
-func (s *SearchService) Search(query string) model.SearchResults {
-	resources := s.ResourcesService.CollectAll()
+func (s *SearchService) Search(ctx context.Context, query string) model.SearchResults {
+	resources := s.ResourcesService.CollectAll(ctx)
 
 	clusters := []model.Resource{}
 

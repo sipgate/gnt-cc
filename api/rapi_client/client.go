@@ -10,10 +10,9 @@ import (
 )
 
 type Client interface {
-	Get(clusterName string, slug string) (Response, error)
-	Post(clusterName string, slug string, body interface{}) (Response, error)
-	Put(clusterName string, slug string, body interface{}) (Response, error)
-	GetContext(ctx context.Context, clusterName string, slug string) (Response, error)
+	Get(ctx context.Context, clusterName string, slug string) (Response, error)
+	Post(ctx context.Context, clusterName string, slug string, body interface{}) (Response, error)
+	Put(ctx context.Context, clusterName string, slug string, body interface{}) (Response, error)
 	GetWithBody(ctx context.Context, clusterName string, slug string, contentType string, body []byte) (Response, error)
 }
 

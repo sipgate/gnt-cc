@@ -20,6 +20,7 @@ import (
 	"strings"
 	"time"
 
+	jwt "github.com/appleboy/gin-jwt/v2"
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	log "github.com/sirupsen/logrus"
@@ -46,7 +47,8 @@ type router struct {
 }
 
 func New(engine *gin.Engine) *router {
-	engine.Use(gin.Logger())
+	engine.Use(middleware.RequestID())
+	engine.Use(middleware.AccessLog())
 	engine.Use(gin.Recovery())
 
 	corsConfig := cors.DefaultConfig()
@@ -152,6 +154,10 @@ func (r *router) SetupAPIRoutes() {
 		// routes.
 		requireKey := func(c *gin.Context) {
 			if !auth.CheckAPIKey(c.Request, config.Get().MCP.ApiKey) {
+				log.WithFields(log.Fields{
+					"ip":      c.ClientIP(),
+					"request": middleware.RequestIDFrom(c),
+				}).Warn("MCP request rejected: invalid or missing API key")
 				c.Header("WWW-Authenticate", `Bearer realm="gnt-cc"`)
 				c.AbortWithStatus(401)
 				return
@@ -169,7 +175,25 @@ func (r *router) SetupAPIRoutes() {
 	{
 		v1.GET("/health", r.healthController.GetHealth)
 		v1.POST("/login", authMiddleware.LoginHandler)
-		v1.POST("/logout", authMiddleware.LogoutHandler)
+		v1.POST("/logout", func(c *gin.Context) {
+			// logout runs unauthenticated (it must work with an
+			// expired cookie too), so the user comes from the raw
+			// cookie, best-effort
+			username := ""
+			if token, err := c.Cookie("jwt"); err == nil && token != "" {
+				if parsed, err := authMiddleware.ParseTokenString(token); err == nil {
+					if id, ok := jwt.ExtractClaimsFromToken(parsed)[authMiddleware.IdentityKey].(string); ok {
+						username = id
+					}
+				}
+			}
+			authMiddleware.LogoutHandler(c)
+			log.WithFields(log.Fields{
+				"user":    username,
+				"ip":      c.ClientIP(),
+				"request": middleware.RequestIDFrom(c),
+			}).Info("logout")
+		})
 	}
 
 	authenticated := v1.Group("")

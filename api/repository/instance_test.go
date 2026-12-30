@@ -1,6 +1,7 @@
 package repository_test
 
 import (
+	"context"
 	"errors"
 	"gnt-cc/mocking"
 	"gnt-cc/model"
@@ -19,7 +20,7 @@ func TestInstanceRepoGetAllFuncReturnsError_WhenRAPIClientReturnsError(t *testin
 	queryPerformer.On("Perform", mock.Anything, mock.Anything).
 		Once().Return([]query.Resource{}, errors.New("expected error"))
 	repo := repository.InstanceRepository{QueryPerformer: queryPerformer}
-	_, err := repo.GetAll("test")
+	_, err := repo.GetAll(context.Background(), "test")
 
 	assert.EqualError(t, err, "expected error")
 }
@@ -29,7 +30,7 @@ func TestInstanceRepoGetAllNamesFuncReturnsError_WhenRAPIClientReturnsError(t *t
 	client.On("Get", mock.Anything, mock.Anything).
 		Once().Return(rapi_client.Response{}, errors.New("expected error"))
 	repo := repository.InstanceRepository{RAPIClient: client}
-	_, err := repo.GetAllNames("test")
+	_, err := repo.GetAllNames(context.Background(), "test")
 
 	assert.EqualError(t, err, "expected error")
 }
@@ -39,7 +40,7 @@ func TestInstanceRepoGetFuncReturnsError_WhenRAPIClientReturnsError(t *testing.T
 	client.On("Get", mock.Anything, mock.Anything).
 		Once().Return(rapi_client.Response{}, errors.New("expected error"))
 	repo := repository.InstanceRepository{RAPIClient: client}
-	_, err := repo.Get("test", "instance")
+	_, err := repo.Get(context.Background(), "test", "instance")
 
 	assert.EqualError(t, err, "expected error")
 }
@@ -49,7 +50,7 @@ func TestInstanceRepoGetFuncResultFoundFieldIsFalse_WhenRAPIClientReturns404(t *
 	client.On("Get", mock.Anything, mock.Anything).
 		Once().Return(rapi_client.Response{Status: 404, Body: ""}, nil)
 	repo := repository.InstanceRepository{RAPIClient: client}
-	result, err := repo.Get("test", "instance")
+	result, err := repo.Get(context.Background(), "test", "instance")
 
 	assert.NoError(t, err)
 	assert.False(t, result.Found)
@@ -60,7 +61,7 @@ func TestInstanceRepoGetAllFuncReturnsError_OnInvalidResourceReturned(t *testing
 	queryPerformer.On("Perform", mock.Anything, mock.Anything, mock.Anything).
 		Once().Return([]query.Resource{{"Name": func() {}}}, nil)
 	repo := repository.InstanceRepository{QueryPerformer: queryPerformer}
-	_, err := repo.GetAll("test")
+	_, err := repo.GetAll(context.Background(), "test")
 
 	assert.Error(t, err)
 }
@@ -70,7 +71,7 @@ func TestInstanceRepoGetAllNamesFuncReturnsError_OnInvalidResourceReturned(t *te
 	client.On("Get", mock.Anything, mock.Anything).
 		Once().Return(rapi_client.Response{Status: 200, Body: "{"}, nil)
 	repo := repository.InstanceRepository{RAPIClient: client}
-	_, err := repo.GetAllNames("test")
+	_, err := repo.GetAllNames(context.Background(), "test")
 
 	assert.Error(t, err)
 }
@@ -80,7 +81,7 @@ func TestInstanceRepoGetFuncReturnsError_WhenJSONResponseIsInvalid(t *testing.T)
 	client.On("Get", mock.Anything, mock.Anything).
 		Once().Return(rapi_client.Response{Status: 200, Body: "{"}, nil)
 	repo := repository.InstanceRepository{RAPIClient: client}
-	_, err := repo.Get("test", "instance")
+	_, err := repo.Get(context.Background(), "test", "instance")
 
 	assert.NotNil(t, err)
 }
@@ -93,7 +94,7 @@ func TestInstanceRepoGetFuncReturnsSuccessfulResult_OnValidResponse(t *testing.T
 	client.On("Get", mock.Anything, mock.Anything).
 		Once().Return(rapi_client.Response{Status: 200, Body: string(validResponse)}, nil)
 	repo := repository.InstanceRepository{RAPIClient: client}
-	result, err := repo.Get("test", "instance")
+	result, err := repo.Get(context.Background(), "test", "instance")
 
 	assert.NoError(t, err)
 	assert.True(t, result.Found)
@@ -151,7 +152,7 @@ func TestInstanceRepoGetAllFuncCorrectlyReturnsInstances_WhenAValidRAPIResponseW
 	}}, nil)
 
 	repo := repository.InstanceRepository{QueryPerformer: queryPerformer}
-	allInstances, err := repo.GetAll("test1")
+	allInstances, err := repo.GetAll(context.Background(), "test1")
 
 	assert.Nil(t, err)
 	assert.EqualValues(t, []model.GntInstance{
@@ -182,7 +183,7 @@ func TestInstanceRepoGetAllNamesFuncReturnsInstances(t *testing.T) {
 	client.On("Get", mock.Anything, "/2/instances").
 		Once().Return(rapi_client.Response{Status: 200, Body: string(validNodeNamesResponse)}, nil)
 	repo := repository.InstanceRepository{RAPIClient: client}
-	instances, err := repo.GetAllNames("test")
+	instances, err := repo.GetAllNames(context.Background(), "test")
 
 	assert.NoError(t, err)
 	assert.EqualValues(t, []string{

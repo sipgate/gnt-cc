@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"gnt-cc/model"
@@ -11,9 +12,9 @@ type GroupRepository struct {
 	RAPIClient rapi_client.Client
 }
 
-func (repo GroupRepository) GetAll(clusterName string) ([]model.GntGroup, error) {
+func (repo GroupRepository) GetAll(ctx context.Context, clusterName string) ([]model.GntGroup, error) {
 	slug := fmt.Sprintf("/2/groups?bulk=1")
-	response, err := repo.RAPIClient.Get(clusterName, slug)
+	response, err := repo.RAPIClient.Get(ctx, clusterName, slug)
 
 	if err != nil {
 		return []model.GntGroup{}, err

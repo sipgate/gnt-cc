@@ -228,7 +228,7 @@ func (controller *InstanceController) OpenInstanceConsole(c *gin.Context) {
 		"request":  middleware.RequestIDFrom(c),
 	}).Info("opening instance console")
 
-	err = websocket.PassThrough(c.Writer, c.Request, primaryNode, port)
+	err = websocket.PassThrough(c.Writer, c.Request, primaryNode, port, result.ConsoleUsesTLS)
 
 	if err != nil {
 		abortWithInternalServerError(c, err)

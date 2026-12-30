@@ -46,7 +46,7 @@ const Input = ({
           [styles.isFocused]: focused,
           [styles.hasContent]: value,
         },
-        className
+        className,
       )}
     >
       <input

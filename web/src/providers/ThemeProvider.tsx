@@ -37,7 +37,7 @@ export default function ThemeProvider({
     const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
     setPreferredMode(mediaQuery.matches);
     mediaQuery.addListener(({ matches: prefersDark }) =>
-      setPreferredMode(prefersDark)
+      setPreferredMode(prefersDark),
     );
   }, []);
 

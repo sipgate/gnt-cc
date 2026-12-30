@@ -16,7 +16,7 @@ type Props = {
 function useInstanceAction(
   clusterName: string,
   instanceName: string,
-  action: "start" | "failover" | "migrate" | "restart" | "shutdown"
+  action: "start" | "failover" | "migrate" | "restart" | "shutdown",
 ) {
   const [, execute] = useApi<JobIdResponse>(
     {
@@ -25,7 +25,7 @@ function useInstanceAction(
     },
     {
       manual: true,
-    }
+    },
   );
 
   return execute;
@@ -46,22 +46,22 @@ function InstanceActions({ clusterName, instance }: Props): ReactElement {
   const executeMigrate = useInstanceAction(
     clusterName,
     instance.name,
-    "migrate"
+    "migrate",
   );
   const executeFailover = useInstanceAction(
     clusterName,
     instance.name,
-    "failover"
+    "failover",
   );
   const executeRestart = useInstanceAction(
     clusterName,
     instance.name,
-    "restart"
+    "restart",
   );
   const executeShutdown = useInstanceAction(
     clusterName,
     instance.name,
-    "shutdown"
+    "shutdown",
   );
 
   function createExecutor(action: () => Promise<string | JobIdResponse>) {

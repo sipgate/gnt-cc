@@ -33,8 +33,8 @@ const server = setupServer(
       }
 
       return HttpResponse.json({ jobId });
-    }
-  )
+    },
+  ),
 );
 
 beforeAll(() => server.listen());
@@ -82,7 +82,7 @@ test.each<[Actions, Matcher, GntInstance]>([
         }}
       >
         <InstanceActions clusterName="testClusterName" instance={instance} />
-      </JobWatchContext.Provider>
+      </JobWatchContext.Provider>,
     );
 
     const button = await findByText(matcher);
@@ -100,5 +100,5 @@ test.each<[Actions, Matcher, GntInstance]>([
         id: jobIds[name],
       });
     });
-  }
+  },
 );

@@ -24,7 +24,7 @@ export function getUnfinishedJobs(jobs: GntJob[]): GntJob[] {
 }
 
 export function groupJobIdsByCluster(
-  jobs: TrackedJob[]
+  jobs: TrackedJob[],
 ): Map<string, number[]> {
   const map: Map<string, number[]> = new Map();
 
@@ -39,11 +39,11 @@ export function groupJobIdsByCluster(
 
 export function joinJobListsUnique(
   originalList: GntJob[],
-  overrideList: GntJob[]
+  overrideList: GntJob[],
 ): GntJob[] {
   return [
     ...originalList.filter(
-      (aValue) => !overrideList.find((bValue) => areSameJobs(aValue, bValue))
+      (aValue) => !overrideList.find((bValue) => areSameJobs(aValue, bValue)),
     ),
     ...overrideList,
   ];

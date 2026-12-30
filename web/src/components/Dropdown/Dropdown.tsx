@@ -48,7 +48,7 @@ function Dropdown({
           [styles.expanded]: expanded,
           [styles.hasLabel]: !!label,
         },
-        styles[align]
+        styles[align],
       )}
       onClick={(e) => {
         e.stopPropagation();

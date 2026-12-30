@@ -67,7 +67,7 @@ interface RequestOptions {
 
 export const useApi = <TData>(
   requestConfig: RequestConfig | string,
-  options?: RequestOptions
+  options?: RequestOptions,
 ): [UseApiState<TData>, () => Promise<TData | string>] => {
   if (typeof requestConfig === "string") {
     requestConfig = {
@@ -93,7 +93,7 @@ export const useApi = <TData>(
 
     const response = await fetch(
       buildApiUrl((requestConfig as RequestConfig).slug),
-      makeRequestInit(requestConfig as RequestConfig)
+      makeRequestInit(requestConfig as RequestConfig),
     );
 
     if (response.status === 401) {

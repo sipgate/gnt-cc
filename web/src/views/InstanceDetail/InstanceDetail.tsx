@@ -24,7 +24,7 @@ const InstanceDetail = (): ReactElement => {
   const clusterName = useClusterName();
 
   const [apiProps] = useApi<InstanceResponse>(
-    `clusters/${clusterName}/instances/${instanceName}`
+    `clusters/${clusterName}/instances/${instanceName}`,
   );
 
   return (

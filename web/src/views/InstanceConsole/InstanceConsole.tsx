@@ -9,7 +9,7 @@ const InstanceConsole = (): ReactElement => {
   const { instanceName } = useParams<{ instanceName: string }>();
 
   const url = buildWSURL(
-    `/clusters/${clusterName}/instances/${instanceName}/console`
+    `/clusters/${clusterName}/instances/${instanceName}/console`,
   );
 
   return <VNCConsole url={url} instanceName={instanceName || ""} />;

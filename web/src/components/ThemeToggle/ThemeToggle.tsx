@@ -20,8 +20,10 @@ const OPTIONS: { theme: Theme; icon: typeof faSun; label: string }[] = [
 export const ThemeToggle = (): ReactElement => {
   const { theme, setTheme } = useContext(ThemeContext);
 
+  const current = OPTIONS.find(({ theme: option }) => option === theme);
+
   return (
-    <Dropdown align={Alignment.RIGHT}>
+    <Dropdown align={Alignment.RIGHT} icon={current?.icon}>
       {OPTIONS.map(({ theme: option, icon, label }) => (
         <div
           key={option}
